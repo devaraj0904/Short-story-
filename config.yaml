@@ -9,15 +9,17 @@ llm:
 tts:
   gemini:
     enabled: true
+    langs: [en]                # தமிழ் உச்சரிப்புக்கு edge-tts நம்பகமானது; Gemini ஆங்கிலத்துக்கு. தமிழுக்கும் வேணும்னா [ta, en]
     model: gemini-2.5-flash-preview-tts
-    voices: {kids: Sulafat, blackstory: Charon}
-    style:
-      kids: "Narrate like a warm, loving grandmother telling a bedtime story to children; lively, expressive, smiling voice, natural pauses, slightly playful"
-      blackstory: "Narrate like a gripping late-night storyteller; low, calm, slow, whispery suspense that rises in tense moments, natural pauses"
+    voices: {male: Charon, female: Sulafat}
   provider: edge               # edge (இலவசம்) | none (குரல் இல்லாமல் டெஸ்ட்)
-  voices:
-    kids:       {ta: ta-IN-PallaviNeural,  en: en-IN-NeerjaNeural, rate: "+0%",  pitch: "+0Hz"}
-    blackstory: {ta: ta-IN-ValluvarNeural, en: en-IN-PrabhatNeural, rate: "-10%", pitch: "-4Hz"}
+  voices:                      # male / female குரல்கள் (கதை நாயகன்/நாயகி பாலினத்துக்கு ஏற்ப தானா தேர்வு)
+    male:   {ta: ta-IN-ValluvarNeural, en: en-IN-PrabhatNeural}
+    female: {ta: ta-IN-PallaviNeural,  en: en-IN-NeerjaNeural}
+    kids:       {ta: ta-IN-PallaviNeural,  en: en-IN-NeerjaNeural}
+    blackstory: {ta: ta-IN-ValluvarNeural, en: en-IN-PrabhatNeural}
+    rate: "-2%"
+    pitch: "+0Hz"
 image:
   provider: pollinations       # pollinations (இலவசம்) | procedural (இணையம் இல்லாமல்)
 story:

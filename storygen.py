@@ -5,6 +5,8 @@ import requests
 SCENE_SPEC = """Each scene object:
  {"ta": "Tamil narration, spoken style, 17-24 words (about 8 seconds). Use short lines; quote character dialogue.",
   "en": "English narration, same meaning, 17-24 words",
+  "voice": "who speaks this scene: narrator (default) | male | female | child  (use male/female/child only when a character of that kind is speaking the scene's lines)",
+  "tone": "normal (everyday conversational, DEFAULT) | excited | sad | eerie | whisper  (eerie/whisper ONLY at the 2-4 truly spooky moments, never for ordinary scenes)",
   "scene3d": {
     "env": "road_night|village_day|forest_day|bedroom_night|haunted_house",
     "camera": {"move": "push|pull|pan_left|pan_right|orbit|none", "amount": 0.5-3, "height": 0.9-1.6, "shake": 0-1,
@@ -28,10 +30,21 @@ Vary env, camera move and framing between consecutive scenes. Max 4 actors per s
 
 SCHEMA = """Return ONLY valid JSON (no markdown):
 { "title_ta": "...", "title_en": "...", "logline_en": "one-sentence premise",
+  "narrator_gender": "male|female - the gender of the story's main character / the person telling it; if the hero is a woman or girl the whole story is narrated in a woman's voice, if a man or boy, in a man's voice",
   "moral_or_twist_en": "...", "character_sheet": "short English description of the main characters",
   "scenes": [ <<N>> scene objects ], "hashtags": ["#Shorts", "..."] }
 Exactly <<N>> scenes. Total video length target: about <<LEN>> seconds.
 """ + SCENE_SPEC
+
+TAMIL_RULES = """
+TAMIL RULES (very important, the Tamil is read aloud by a speech engine and must be instantly understandable):
+- Write the Tamil exactly as an ordinary Tamil person SPEAKS at home or tells a story to a friend: simple, natural, spoken Tamil. No bookish, poetic or Sanskrit-heavy words, no translation-style sentences.
+- Short, clear sentences (max about 12 words each). One idea per sentence.
+- The story must be clear to follow: scene 1 says WHO the hero is (name, age/job) and WHERE; every scene says who does what and why; never skip a logical step; no vague or confusing lines.
+- Write ALL numbers, times and dates in Tamil words (பன்னிரண்டு மணி, not 12:00). No digits, no symbols, no emojis, no brackets, no English words written in Tamil letters except very common ones (bus, phone, school).
+- Names: simple common Tamil names, used consistently.
+- Normal scenes sound like a friendly conversation. Spooky wording and slow mysterious style ONLY in the few truly eerie moments (mark them with tone eerie or whisper).
+"""
 
 CRAFT = """STORYCRAFT (this decides whether viewers stay to the end):
 - Scene 1 is a HOOK: begin with a strange question, a mystery or a cliffhanger so nobody can swipe away.
@@ -44,7 +57,7 @@ KIDS_PROMPT = """You write stories for children aged 4-12 (grown-ups should enjo
 Tone: warm, funny, full of curiosity and a small safe thrill (a friendly mystery). Absolutely nothing truly scary, violent or romantic.
 A friendly or funny ghost, a talking toy or animal is welcome. A clear lesson about right vs wrong that the child discovers himself (never preach).
 Use simple spoken Tamil (not bookish).
-""" + CRAFT + """STORY DNA (you MUST follow it, it makes this story different from earlier ones):
+""" + TAMIL_RULES + CRAFT + """STORY DNA (you MUST follow it, it makes this story different from earlier ones):
 <<DNA>>
 Do NOT reuse these earlier premises (be clearly different in plot, characters and setting):
 <<RECENT>>
@@ -54,7 +67,7 @@ BLACK_PROMPT = """You write ghost stories for YouTube in Tamil and English for E
 Make them properly scary AND thrilling: dread, shadows, lamps dying, whispers, a creepy doll, a chase, a heart-stopping reveal, a twist ending.
 No gore, no sexual content, no graphic violence, no harm to children or animals. ORIGINAL fiction inspired by the folklore / urban-legend seed.
 Change all names, places and details; never claim it is a true story. Use simple spoken Tamil.
-""" + CRAFT + """SEED: <<SEED>>
+""" + TAMIL_RULES + CRAFT + """SEED: <<SEED>>
 STORY DNA (you MUST follow it, it makes this story different from earlier ones):
 <<DNA>>
 Do NOT reuse these earlier premises (be clearly different in plot, characters and setting):
@@ -62,7 +75,7 @@ Do NOT reuse these earlier premises (be clearly different in plot, characters an
 """ + SCHEMA
 
 OUTLINE_PROMPT = """Plan a story, do not write the scenes yet. Return ONLY valid JSON:
-{ "title_ta": "...", "title_en": "...", "logline_en": "...", "moral_or_twist_en": "...", "character_sheet": "...",
+{ "title_ta": "...", "title_en": "...", "logline_en": "...", "narrator_gender": "male|female (gender of the main character)", "moral_or_twist_en": "...", "character_sheet": "...",
   "hashtags": ["#Shorts", "..."], "beats": [ <<N>> one-sentence plot beats, one per scene, in order ] }
 The beats must follow this storycraft: hook first, curiosity gap with an early clue that pays off, problem that grows, surprise in the middle,
 worst moment about 3/4 through, clever resolution, satisfying last beat.
@@ -76,7 +89,7 @@ ALL BEATS (one per scene):
 PREVIOUS SCENE (for continuity): <<PREV>>
 Write ONLY scenes <<A>>..<<B>>, following their beats. Keep names and look of characters consistent.
 Return ONLY valid JSON: { "scenes": [ ... <<K>> scene objects ... ] }
-""" + SCENE_SPEC
+""" + TAMIL_RULES + SCENE_SPEC
 
 
 def fill(text, **kw):

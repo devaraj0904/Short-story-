@@ -6,6 +6,16 @@ import asyncio, base64, os, random, re, subprocess, tempfile, time
 
 _gem_off = False
 
+TONE_STYLE = {
+    "normal": "Speak naturally and clearly, like a friendly person casually telling a story to a friend, everyday conversational pace, clear pronunciation, warm and lively",
+    "excited": "Speak with lively excitement and energy, clear pronunciation",
+    "sad": "Speak softly and sadly, slower, clear pronunciation",
+    "eerie": "Speak in a low, slow, eerie and mysterious voice with suspense, clear pronunciation",
+    "whisper": "Speak in a hushed, creepy whisper, slow, with suspense, clear pronunciation",
+}
+# edge-tts: தொனிக்கு ஏற்ப (rate %, pitch Hz) மாற்றம்
+TONE_EDGE = {"normal": (0, 0), "excited": (8, 4), "sad": (-10, -3), "eerie": (-14, -6), "whisper": (-20, -8)}
+
 
 def duration(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
@@ -26,16 +36,48 @@ def _polish(src, dst):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", POLISH, "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-q:a", "3", dst], check=True)
 
 
+
+# ---------------------------------------------------------------- உரையை பேச்சுக்கு தயார் செய்
+_ONES = ["", "ஒன்று", "இரண்டு", "மூன்று", "நான்கு", "ஐந்து", "ஆறு", "ஏழு", "எட்டு", "ஒன்பது", "பத்து", "பதினொன்று", "பன்னிரண்டு",
+         "பதிமூன்று", "பதினான்கு", "பதினைந்து", "பதினாறு", "பதினேழு", "பதினெட்டு", "பத்தொன்பது"]
+_TENS = ["", "", "இருபது", "முப்பது", "நாற்பது", "ஐம்பது", "அறுபது", "எழுபது", "எண்பது", "தொண்ணூறு"]
+
+
+def _ta_num(n):
+    if n == 0: return "பூஜ்யம்"
+    if n < 20: return _ONES[n]
+    if n < 100: return (_TENS[n // 10] + (" " + _ONES[n % 10] if n % 10 else "")).strip()
+    if n < 1000:
+        h = n // 100
+        hw = ["", "நூறு", "இருநூறு", "முந்நூறு", "நானூறு", "ஐந்நூறு", "அறுநூறு", "எழுநூறு", "எண்ணூறு", "தொள்ளாயிரம்"][h]
+        if n % 100 and h == 1: hw = "நூற்று"
+        elif n % 100: hw = hw[:-2] + "ற்று" if hw.endswith("நூறு") else "தொள்ளாயிரத்து"
+        return (hw + (" " + _ta_num(n % 100) if n % 100 else "")).strip()
+    th = n // 1000
+    head = "ஆயிரம்" if th == 1 else _ta_num(th) + " ஆயிரம்"
+    return (head + (" " + _ta_num(n % 1000) if n % 1000 else "")).strip()
+
+
+def clean(text, lang):
+    t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", text)
+    t = t.replace("*", "").replace("#", "").replace("_", " ").replace("~", " ")
+    t = re.sub(r"[\"“”‘’()\[\]{}<>]", "", t) if lang == "ta" else re.sub(r"[“”()\[\]{}<>]", "", t)
+    if lang == "ta":
+        t = re.sub(r"(\d{1,2}):(\d{2})", lambda m: _ta_num(int(m.group(1))) + " மணி " + (_ta_num(int(m.group(2))) + " நிமிஷம்" if int(m.group(2)) else ""), t)
+        t = re.sub(r"\d+", lambda m: _ta_num(int(m.group(0))) if int(m.group(0)) < 100000 else m.group(0), t)
+        t = t.replace("&", " மற்றும் ").replace("%", " சதவீதம்")
+    return re.sub(r"\s+", " ", t).strip()
+
 # ---------------------------------------------------------------- Gemini TTS
-def _gemini(cfg, channel_key, lang, text, path):
+def _gemini(cfg, channel_key, lang, text, path, gender="male", tone="normal"):
     global _gem_off
     g = (cfg["tts"].get("gemini") or {})
     key = os.environ.get("GEMINI_API_KEY")
-    if _gem_off or not key or not g.get("enabled", True):
+    if _gem_off or not key or not g.get("enabled", True) or lang not in (g.get("langs") or ["ta", "en"]):
         return False
     import requests
-    voice = (g.get("voices") or {}).get(channel_key, "Sulafat")
-    style = (g.get("style") or {}).get(channel_key, "Narrate warmly like a storyteller, expressive, natural pauses")
+    voice = ((g.get("voices") or {}).get(gender)) or "Charon"
+    style = TONE_STYLE.get(tone, TONE_STYLE["normal"])
     langname = "Tamil" if lang == "ta" else "English"
     prompt = f"{style}. Read this {langname} text aloud:\n{text}"
     model = g.get("model", "gemini-2.5-flash-preview-tts")
@@ -83,10 +125,13 @@ def _split(text):
     return [p.strip() for p in parts if p.strip()]
 
 
-def _edge(cfg, channel_key, lang, text, path):
+def _edge(cfg, channel_key, lang, text, path, gender="male", tone="normal", child=False):
     import edge_tts
-    v = cfg["tts"]["voices"][channel_key]
-    rate0, pitch0 = v.get("rate", "+0%"), v.get("pitch", "+0Hz")
+    vv = cfg["tts"]["voices"]
+    vname = (vv.get(gender) or vv[channel_key])[lang]
+    v = {lang: vname}
+    tr, tp = TONE_EDGE.get(tone, (0, 0))
+    rate0, pitch0 = _pct(vv.get("rate", "+0%"), tr), _hz(vv.get("pitch", "+0Hz"), tp + (8 if child else 0))
     sents = _split(text) or [text]
     rnd = random.Random(len(text))
     tmp = tempfile.mkdtemp()
@@ -113,16 +158,22 @@ def _edge(cfg, channel_key, lang, text, path):
     return duration(path) > 0.5
 
 
-def speak(cfg, channel_key, lang, text, path):
-    """text-ஐ path (mp3)-ல் சேமி. எப்போதும் ஒரு கோப்பை உருவாக்கும்."""
+def speak(cfg, channel_key, lang, text, path, voice="narrator", tone="normal", narrator_gender="male"):
+    """text-ஐ path (mp3)-ல் சேமி. voice: narrator|male|female|child. கதையின் நாயகன்/நாயகி பாலினத்துக்கு ஏற்ற குரல்."""
+    text = clean(text, lang)
+    voice = (voice or "narrator").lower()
+    child = voice == "child"
+    gender = narrator_gender if voice == "narrator" else ("female" if child else voice)
+    gender = gender if gender in ("male", "female") else "male"
+    tone = tone if tone in TONE_EDGE else "normal"
     if cfg["tts"]["provider"] in ("edge", "auto"):
         try:
-            if _gemini(cfg, channel_key, lang, text, path):
+            if _gemini(cfg, channel_key, lang, text, path, gender, tone):
                 return path
         except Exception as e:  # noqa
             print(f"  Gemini TTS பிழை: {e}")
         try:
-            if _edge(cfg, channel_key, lang, text, path):
+            if _edge(cfg, channel_key, lang, text, path, gender, tone, child):
                 return path
         except Exception as e:  # noqa
             print(f"  TTS பிழை -> அமைதி ஆடியோ: {e}")

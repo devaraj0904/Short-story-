@@ -92,7 +92,7 @@ def render(cfg, channel_key, ch, story, voice_lang, caption_langs, outdir, tag):
     clips, total = [], 0.0
     for i, sc in enumerate(story["scenes"]):
         base = os.path.join(outdir, f"{tag}_s{i}")
-        mp3 = voice.speak(cfg, channel_key, voice_lang, sc[voice_lang], base + ".mp3")
+        mp3 = voice.speak(cfg, channel_key, voice_lang, sc[voice_lang], base + ".mp3", sc.get("voice", "narrator"), sc.get("tone", "normal"), story.get("narrator_gender", "male"))
         dur = voice.duration(mp3) + 0.45
         total += dur
         use3d = bool(sc.get("scene3d")) and cfg["video"].get("engine", "3d") == "3d"
