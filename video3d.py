@@ -140,7 +140,12 @@ def render_scene3d(cfg, kind, spec, dur, fps, caption_rgba, out_path, mp3, seed=
     else:
         proc, previews = None, []
 
+    step = int(v.get("render_step", 1))
+    last_img, skipped = None, 0
     for fi in range(n):
+        if step > 1 and fi % step != 0 and fi != n - 1:
+            skipped += 1
+            continue
         t = fi / max(1, n - 1)
         tsec = fi / fps
         sc = S.Scene()
@@ -203,7 +208,12 @@ def render_scene3d(cfg, kind, spec, dur, fps, caption_rgba, out_path, mp3, seed=
         img = np.clip(f32, 0, 255).astype(np.uint8)
         img = cv2.add(cv2.multiply(img, inv_a, scale=1 / 255.0), cap_pre)
         if proc is not None:
+            if last_img is not None and skipped:
+                for k_ in range(1, skipped + 1):
+                    w_ = k_ / (skipped + 1)
+                    proc.stdin.write(cv2.addWeighted(last_img, 1 - w_, img, w_, 0).tobytes())
             proc.stdin.write(img.tobytes())
+            last_img, skipped = img, 0
         elif fi in preview:
             previews.append(img)
     if proc is not None:
