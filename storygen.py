@@ -2,11 +2,12 @@
 import json, os, random, re
 import requests
 
-SCENE_SPEC = """Each scene object:
- {"ta": "Tamil narration, spoken style, 17-24 words (about 8 seconds). Use short lines; quote character dialogue.",
-  "en": "English narration, same meaning, 17-24 words",
-  "voice": "who speaks this scene: narrator (default) | male | female | child  (use male/female/child only when a character of that kind is speaking the scene's lines)",
-  "tone": "normal (everyday conversational, DEFAULT) | excited | sad | eerie | whisper  (eerie/whisper ONLY at the 2-4 truly spooky moments, never for ordinary scenes)",
+SCENE_SPEC = """Each scene object (about 8 seconds, 17-26 spoken words in total, 1 to 4 lines):
+ {"lines": [ {"who": "narrator|girl|boy|woman|man|grandma|grandpa|child|ghost|animal",
+              "tone": "normal (DEFAULT, everyday conversational) | excited | sad | eerie | whisper (eerie/whisper ONLY at the 2-4 truly spooky moments)",
+              "ta": "what this speaker says, in spoken Tamil, NO quote marks",
+              "en": "same meaning in English"} ],
+  LINES RULE: this is a performance. Narration is "narrator" (voiced by the hero's gender). When a character talks, put their words in their own line with their own "who" (a ghost's words are who=ghost, a cat or dog or any animal sound/words are who=animal, a girl's are girl...). Never put a character's speech inside the narrator's text. Max 2 different speakers per scene.
   "scene3d": {
     "env": "road_night|village_day|forest_day|bedroom_night|haunted_house",
     "camera": {"move": "push|pull|pan_left|pan_right|orbit|none", "amount": 0.5-3, "height": 0.9-1.6, "shake": 0-1,
@@ -127,7 +128,23 @@ TWISTS = ["the narrator was the ghost all along", "the ghost was trying to warn 
 TONES = ["slow-burn dread", "sudden jump-scare at the end", "sad and haunting", "creepy with dark humor", "eerie and quiet"]
 
 
+FEMALE_NAMES = ["Meena", "Selvi", "Kavya", "Lakshmi", "Priya", "Nila", "Divya", "Anitha", "Deepa", "Revathi", "Sudha", "Mythili", "Janani", "Bhuvana", "Kalai"]
+MALE_NAMES = ["Arun", "Karthik", "Murugan", "Raja", "Vijay", "Siva", "Ravi", "Prakash", "Suresh", "Ganesh", "Dinesh", "Manoj", "Bala", "Kumar", "Senthil"]
+WILDCARDS = ["a broken clock", "a red umbrella", "a missing key", "a singing well", "an old radio", "a muddy footprint", "a banyan tree swing",
+             "a locked trunk box", "a torn photograph", "a rusty bicycle", "a whistle", "a lantern", "a wet saree on the line", "a letter without a stamp",
+             "a temple bell", "a half-eaten mango", "a clay pot", "a mirror with a crack", "a paper boat", "a school bell at night",
+             "a stray cat", "a kite stuck on a roof", "a tiffin carrier", "an auto-rickshaw horn", "a coin that returns"]
+
+
 def make_dna(ch):
+    gender = random.choice(["female", "male"])
+    nm = random.choice(FEMALE_NAMES if gender == "female" else MALE_NAMES)
+    extra = f"\n- Main character gender: {gender} (name: {nm}) -> narrator_gender must be {gender}\n- Must include this object/clue: {random.choice(WILDCARDS)}"
+    d, t = _make_dna(ch)
+    return d + extra, t
+
+
+def _make_dna(ch):
     if ch["audience"] == "kids":
         return (f"- Genre: {random.choice(GENRES_KIDS)} (it must be exciting and fun for kids)\n"
                 f"- Hero: {random.choice(HEROES_KIDS)} (name if human: {random.choice(NAMES)})\n"
@@ -218,7 +235,27 @@ def _prompt(ch, dna, recent, seed, n, length):
     return fill(base, DNA=dna, RECENT=recent, SEED=seed, N=n, LEN=length)
 
 
+def _norm_lines(story):
+    """lines -> ta/en (தலைப்புக்கும் கேப்ஷனுக்கும்) ; பழைய வடிவத்துக்கு ஒரு narrator வரி"""
+    for x in story.get("scenes", []):
+        ls = x.get("lines")
+        if ls:
+            ls = [l for l in ls if isinstance(l, dict) and (l.get("ta") or l.get("en"))]
+            for l in ls:
+                l["who"] = str(l.get("who", "narrator")).lower().strip()
+                l["tone"] = str(l.get("tone", "normal")).lower().strip()
+            x["lines"] = ls
+            x["ta"] = " ".join((l.get("ta") or "").strip() for l in ls).strip()
+            x["en"] = " ".join((l.get("en") or "").strip() for l in ls).strip()
+        elif x.get("ta") and x.get("en"):
+            x["lines"] = [{"who": "narrator", "tone": x.get("tone", "normal"), "ta": x["ta"], "en": x["en"]}]
+    g = str(story.get("narrator_gender", "male")).lower()
+    story["narrator_gender"] = "female" if g.startswith("f") else "male"
+    return story
+
+
 def _validate(story, n):
+    _norm_lines(story)
     sc = story["scenes"]
     assert len(sc) >= max(4, int(n * 0.8)) and all("ta" in x and "en" in x for x in sc), "காட்சி குறைவு"
     for x in sc:

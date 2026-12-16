@@ -9,9 +9,10 @@ llm:
 tts:
   gemini:
     enabled: true
-    langs: [en]                # தமிழ் உச்சரிப்புக்கு edge-tts நம்பகமானது; Gemini ஆங்கிலத்துக்கு. தமிழுக்கும் வேணும்னா [ta, en]
-    model: gemini-2.5-flash-preview-tts
-    voices: {male: Charon, female: Sulafat}
+    langs: [ta, en]
+    models: [gemini-3.8-flash-tts, gemini-3.1-flash-tts-preview, gemini-2.5-flash-preview-tts]   # முதலாவது தோற்றா அடுத்தது
+    min_gap_seconds: 6.5       # இலவச வரம்பை தாண்டாம இடைவெளி
+    voices: {male: Charon, female: Sulafat, girl: Leda, boy: Puck, woman: Sulafat, man: Charon, grandma: Gacrux, grandpa: Algenib, child: Zephyr, ghost: Algenib, animal: Puck}
   provider: edge               # edge (இலவசம்) | none (குரல் இல்லாமல் டெஸ்ட்)
   voices:                      # male / female குரல்கள் (கதை நாயகன்/நாயகி பாலினத்துக்கு ஏற்ப தானா தேர்வு)
     male:   {ta: ta-IN-ValluvarNeural, en: en-IN-PrabhatNeural}
