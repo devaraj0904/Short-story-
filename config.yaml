@@ -1,0 +1,45 @@
+# ---- பொதுவான அமைப்புகள் ----
+llm:
+  provider: chain              # chain | demo
+  chain: [gemini, groq, openrouter]   # முதலாவது தோற்றா அடுத்தது; key உள்ளவை மட்டும் பயன்படும். (கட்டணம்: anthropic சேர்க்கலாம்)
+  gemini_model: gemini-2.5-flash
+  groq_model: openai/gpt-oss-120b
+  openrouter_model: "deepseek/deepseek-chat-v3.1:free"
+  anthropic_model: claude-sonnet-5-5
+tts:
+  provider: edge               # edge (இலவசம்) | none (குரல் இல்லாமல் டெஸ்ட்)
+  voices:
+    kids:       {ta: ta-IN-PallaviNeural,  en: en-IN-NeerjaNeural, rate: "+0%",  pitch: "+0Hz"}
+    blackstory: {ta: ta-IN-ValluvarNeural, en: en-IN-PrabhatNeural, rate: "-10%", pitch: "-4Hz"}
+image:
+  provider: pollinations       # pollinations (இலவசம்) | procedural (இணையம் இல்லாமல்)
+story:
+  length_seconds: 60          # கதை நீளம்: 30 / 60 / 180 / 300 ... (சேனல்ல length_seconds போட்டா அது முன்னுரிமை)
+
+video:
+  width: 720
+  height: 1280
+  fps: 24
+  max_seconds: 178             # Shorts
+  engine: 3d                   # 3d (இலவச CPU 3D ரெண்டர்; இணையம் தேவையில்ல) | 2d
+  render_width: 432            # 3D உள் தெளிவு: 360 (வேகம்) / 432 / 540 (தெளிவு, மெதுவு)
+
+# ---- சேனல்கள் ----
+# mode: ta | en | bilingual (தமிழ் குரல் + தமிழ்/ஆங்கில கேப்ஷன்) | separate (தமிழ் வீடியோ + ஆங்கில வீடியோ தனித்தனியா)
+channels:
+  kids:
+    display_name: "Kutty Kathai"
+    audience: kids
+    made_for_kids: true
+    stories_per_day: 5
+    mode: bilingual
+    publish_slots_ist: ["07:00", "11:30", "15:30", "18:30", "20:30"]
+    oauth_prefix: KIDS          # YT_CLIENT_ID_KIDS, YT_CLIENT_SECRET_KIDS, YT_REFRESH_TOKEN_KIDS
+  blackstory:
+    display_name: "Black Story"
+    audience: general
+    made_for_kids: false
+    stories_per_day: 5
+    mode: bilingual
+    publish_slots_ist: ["09:00", "13:00", "17:00", "21:00", "23:00"]
+    oauth_prefix: BLACK

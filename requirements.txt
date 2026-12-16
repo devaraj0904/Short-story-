@@ -1,0 +1,5 @@
+Pillow>=10
+numpy
+requests
+PyYAML
+edge-tts
