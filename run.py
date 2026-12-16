@@ -87,6 +87,13 @@ def main():
             except Exception as e:  # noqa
                 print(f"\n=== {p} === தோல்வி: {e}")
         return
+    if a.channel:
+        c = a.channel.strip().lower()
+        if c not in cfg["channels"]:
+            c = "kids" if c.startswith(("kid", "kut", "child")) else ("blackstory" if c.startswith(("black", "ghost", "bs")) else c)
+        if c not in cfg["channels"]:
+            raise SystemExit("channel தப்பு: kids அல்லது blackstory மட்டும் போடுங்க")
+        a.channel = c
     chans = {a.channel: cfg["channels"][a.channel]} if a.channel else cfg["channels"]
     upload = a.cmd == "daily" and not a.no_upload
     now = dt.datetime.now(IST) + dt.timedelta(minutes=30)
