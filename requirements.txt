@@ -3,3 +3,4 @@ numpy
 requests
 PyYAML
 edge-tts
+opencv-python-headless
