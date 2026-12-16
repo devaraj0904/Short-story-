@@ -88,7 +88,7 @@ def main():
                 print(f"\n=== {p} === தோல்வி: {e}")
         return
     if a.channel:
-        c = a.channel.strip().lower()
+        c = a.channel.strip().lower().replace(" ", "")
         if c not in cfg["channels"]:
             c = "kids" if c.startswith(("kid", "kut", "child")) else ("blackstory" if c.startswith(("black", "ghost", "bs")) else c)
         if c not in cfg["channels"]:
