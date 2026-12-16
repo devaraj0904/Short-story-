@@ -7,6 +7,13 @@ llm:
   openrouter_model: "deepseek/deepseek-chat-v3.1:free"
   anthropic_model: claude-sonnet-5-5
 tts:
+  gemini:
+    enabled: true
+    model: gemini-2.5-flash-preview-tts
+    voices: {kids: Sulafat, blackstory: Charon}
+    style:
+      kids: "Narrate like a warm, loving grandmother telling a bedtime story to children; lively, expressive, smiling voice, natural pauses, slightly playful"
+      blackstory: "Narrate like a gripping late-night storyteller; low, calm, slow, whispery suspense that rises in tense moments, natural pauses"
   provider: edge               # edge (இலவசம்) | none (குரல் இல்லாமல் டெஸ்ட்)
   voices:
     kids:       {ta: ta-IN-PallaviNeural,  en: en-IN-NeerjaNeural, rate: "+0%",  pitch: "+0Hz"}
