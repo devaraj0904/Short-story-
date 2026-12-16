@@ -95,19 +95,54 @@ static void gather(const Prim *P, int np, V3 ro, V3 rd, float tmax, Cands *c) {
     }
 }
 
+#define NG 8
 static float sdf_c(const Prim *P, const Cands *c, V3 p, float time, int *which) {
-    float best = 1e9f;
+    float best = 1e9f, cur = 1e9f;
     int wi = -1;
+    float gd[NG], gb[NG]; int gw[NG]; int gused = 0;
     for (int k = 0; k < c->n; k++) {
         const Prim *pr = &P[c->idx[k]];
+        float kk = pr->f[29];
         V3 d0 = sub(p, P_POS(pr));
         float db = len(d0) - pr->f[27];
-        if (db > best) continue;
+        if (db > cur + kk) continue;
         float d = sd_prim(pr, p, time);
-        if (d < best) { best = d; wi = c->idx[k]; }
+        int g = (int)pr->f[30];
+        if (g > 0 && g < NG && kk > 0) {
+            if (!(gused & (1 << g))) { gused |= 1 << g; gd[g] = 1e9f; gb[g] = 1e9f; gw[g] = -1; }
+            float h = fmaxf(kk - fabsf(gd[g] - d), 0.f) / kk;
+            gd[g] = fminf(gd[g], d) - h * h * kk * 0.25f;
+            if (d < gb[g]) { gb[g] = d; gw[g] = c->idx[k]; }
+            if (gd[g] < cur) cur = gd[g];
+        } else {
+            if (d < best) { best = d; wi = c->idx[k]; }
+            if (d < cur) cur = d;
+        }
     }
+    for (int g = 1; g < NG; g++) if ((gused & (1 << g)) && gd[g] < best) { best = gd[g]; wi = gw[g]; }
     if (which) *which = wi;
     return best;
+}
+
+static void gather_near(const Prim *P, int np, V3 pos, float rad, Cands *c) {
+    c->n = 0;
+    for (int i = 0; i < np; i++) {
+        V3 d = sub(pos, P_POS(&P[i]));
+        float R = P[i].f[27] + P[i].f[29] + rad;
+        if (dot(d, d) < R * R && c->n < MAXC) c->idx[c->n++] = i;
+    }
+}
+
+static float ao_at(const Prim *P, int np, V3 pos, V3 n, float time) {
+    Cands c; gather_near(P, np, pos, 0.7f, &c);
+    if (c.n == 0) return 1.f;
+    float occ = 0.f, w = 1.f;
+    for (int i = 1; i <= 5; i++) {
+        float h = 0.03f + 0.11f * i;
+        float d = sdf_c(P, &c, add(pos, mul(n, h)), time, NULL);
+        occ += (h - fminf(d, h)) * w; w *= 0.72f;
+    }
+    return clampf(1.f - 1.7f * occ, 0.f, 1.f);
 }
 
 static float hash2(float x, float y) { float h = sinf(x * 127.1f + y * 311.7f) * 43758.5453f; return h - floorf(h); }
@@ -118,10 +153,16 @@ static float vnoise(float x, float y) {
     return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 
+static float fbm(float x, float y) {
+    float a = 0.5f, r = 0.f;
+    for (int i = 0; i < 4; i++) { r += a * vnoise(x, y); x = x * 2.03f + 7.1f; y = y * 2.03f + 3.7f; a *= 0.5f; }
+    return r;
+}
+
 // ---------- environment (Env.f) ----------
 // 0-2 sky_top, 3-5 sky_horizon, 6-8 ambient_sky, 9-11 ambient_ground, 12-14 fog_color, 15 fog_density,
 // 16-18 moon_dir (ஒளி வரும் திசை நோக்கி), 19-21 moon_col, 22 moon_size(cos), 23 stars, 24 floor_style, 25 road_half,
-// 26-28 floorA, 29-31 floorB, 32 floor_refl, 33 time, 34 exposure, 35 sun_disc(1=day)
+// 26-28 floorA, 29-31 floorB, 32 floor_refl, 33 time, 34 exposure, 35 contrast, 36 cloud amount
 #define E(i) env->f[i]
 
 static V3 sky_color(const Env *env, V3 d) {
@@ -137,39 +178,62 @@ static V3 sky_color(const Env *env, V3 d) {
         V3 mc = v3(E(19), E(20), E(21));
         c = add(c, mul(mc, disc * 1.5f + halo * 0.3f));
     }
+    if (E(37) > 0) { // தொலைவு மலைகள்
+        float ang = atan2f(d.x, d.z);
+        float ridge = E(37) * (0.25f + 0.75f * fbm(ang * 2.2f + 3.f, 1.7f)) * 0.16f + 0.012f;
+        if (d.y < ridge) { c = mix3(v3(E(38), E(39), E(40)), hor, 0.35f * (1.f - d.y / ridge)); }
+    }
+    if (E(36) > 0 && d.y > 0.01f) {
+        float u = d.x / (d.y + 0.18f) * 1.6f + E(33) * 0.03f, w = d.z / (d.y + 0.18f) * 1.6f;
+        float cl = smooth(0.48f - 0.25f * E(36), 0.85f, fbm(u, w));
+        float lit = 0.75f + 0.25f * clampf(d.y * 3.f, 0.f, 1.f);
+        c = mix3(c, mul(v3(1.0f, 0.99f, 0.96f), lit * 1.05f), cl * smooth(0.0f, 0.25f, d.y) * 0.9f);
+    }
     if (E(23) > 0 && d.y > 0.05f) {
         float gx = d.x / (d.y + 0.2f) * 60.f, gy = d.z / (d.y + 0.2f) * 60.f;
         float hh = hash2(floorf(gx), floorf(gy));
-        if (hh > 0.985f) c = add(c, v3(0.8f, 0.85f, 1.f));
+        if (hh > 0.985f) {
+            float cx = fract(gx) - 0.5f - (hash2(floorf(gx) + 7.f, floorf(gy)) - 0.5f) * 0.5f, cy = fract(gy) - 0.5f - (hash2(floorf(gx), floorf(gy) + 5.f) - 0.5f) * 0.5f;
+            float r2 = cx * cx + cy * cy;
+            float b = (0.4f + 0.6f * hash2(floorf(gx) + 2.f, floorf(gy) + 9.f)) * (1.f - smooth(0.004f, 0.03f, r2));
+            c = add(c, mul(v3(0.8f, 0.85f, 1.f), b));
+        }
     }
     return c;
 }
 
 static void floor_mat(const Env *env, V3 p, V3 *col, float *refl, float *spec) {
     int st = (int)E(24);
-    float n = vnoise(p.x * 4.f, p.z * 4.f) * 0.5f + vnoise(p.x * 17.f, p.z * 17.f) * 0.5f;
+    float n = fbm(p.x * 3.f, p.z * 3.f);
+    float fine = vnoise(p.x * 55.f, p.z * 55.f);
     *spec = 0.2f; *refl = 0;
-    if (st == 0) { // இரவு சாலை
+    if (st == 0) { // இரவு சாலை (asphalt)
         float rh = E(25), ax = fabsf(p.x);
         if (ax < rh) {
             V3 a = v3(E(26), E(27), E(28));
-            *col = mul(a, 0.7f + 0.6f * n);
+            float pud = smooth(0.52f, 0.62f, fbm(p.x * 0.9f + 5.f, p.z * 0.35f));
+            *col = mul(a, 0.55f + 0.7f * n + 0.35f * (fine - 0.5f));
             if (ax < 0.09f && fract(p.z / 6.f) < 0.5f) *col = v3(0.45f, 0.4f, 0.18f);
             if (fabsf(ax - (rh - 0.35f)) < 0.07f) *col = v3(0.35f, 0.35f, 0.33f);
-            *refl = E(32); *spec = 1.2f;
-        } else if (ax < rh + 1.4f) { *col = mul(v3(0.08f, 0.07f, 0.06f), 0.7f + 0.6f * n); }
-        else { *col = mul(v3(E(29), E(30), E(31)), 0.6f + 0.8f * n); }
-    } else if (st == 1) { // புல் + பாதை
+            *refl = E(32) * (0.45f + 0.55f * pud); *spec = 1.2f;
+        } else if (ax < rh + 1.4f) { *col = mul(v3(0.1f, 0.09f, 0.08f), 0.6f + 0.8f * n + 0.3f * fine); }
+        else { *col = mul(v3(E(29), E(30), E(31)), 0.45f + 1.0f * n + 0.5f * (fine - 0.5f)); }
+    } else if (st == 1) { // புல் + மண் பாதை
         float ax = fabsf(p.x + 0.4f * sinf(p.z * 0.15f));
-        if (ax < 1.3f) *col = mul(v3(0.55f, 0.42f, 0.25f), 0.8f + 0.4f * n);
-        else *col = mul(v3(E(26), E(27), E(28)), 0.7f + 0.6f * n);
+        float edge = smooth(1.15f, 1.5f, ax + (fbm(p.z * 2.f, 1.f) - 0.5f) * 0.5f);
+        V3 dirt = mul(v3(0.55f, 0.42f, 0.27f), 0.65f + 0.7f * n + 0.4f * (fine - 0.5f));
+        V3 gA = v3(E(26), E(27), E(28)), gB = v3(E(29), E(30), E(31));
+        float blade = vnoise(p.x * 70.f, p.z * 70.f), clump = fbm(p.x * 1.2f, p.z * 1.2f);
+        V3 grass = mul(mix3(gA, gB, clump), 0.55f + 0.9f * blade);
+        *col = mix3(dirt, grass, edge);
     } else if (st == 2) { // மர தரை
         float plank = floorf(p.x / 0.45f);
         float h = hash2(plank, 3.f);
-        *col = mul(v3(E(26), E(27), E(28)), 0.75f + 0.35f * h + 0.1f * n);
-        if (fract(p.x / 0.45f) < 0.03f) *col = mul(*col, 0.5f);
-        *refl = E(32); *spec = 0.6f;
-    } else { *col = mul(v3(E(26), E(27), E(28)), 0.85f + 0.3f * n); *refl = E(32); }
+        float grain = vnoise(p.x * 4.f, p.z * 60.f);
+        *col = mul(v3(E(26), E(27), E(28)), 0.7f + 0.35f * h + 0.25f * grain);
+        if (fract(p.x / 0.45f) < 0.03f) *col = mul(*col, 0.45f);
+        *refl = E(32); *spec = 0.7f;
+    } else { *col = mul(v3(E(26), E(27), E(28)), 0.8f + 0.3f * n); *refl = E(32); }
 }
 
 // ---------- lights ----------
@@ -189,9 +253,9 @@ static float soft_shadow(const Prim *P, int np, V3 ro, V3 rd, float tmax, float 
 }
 
 static V3 lighting(const Prim *P, int np, const Light *L, int nl, const Env *env, V3 pos, V3 n, V3 vdir,
-                   V3 alb, float spec, float shin, int do_shadow, float time) {
+                   V3 alb, float spec, float shin, int do_shadow, float time, float wrap, float ao) {
     float hemi = n.y * 0.5f + 0.5f;
-    V3 col = mulv(alb, mix3(v3(E(9), E(10), E(11)), v3(E(6), E(7), E(8)), hemi));
+    V3 col = mul(mulv(alb, mix3(v3(E(9), E(10), E(11)), v3(E(6), E(7), E(8)), hemi)), ao);
     for (int i = 0; i < nl; i++) {
         const float *l = L[i].f;
         V3 Ld; float att = 1.f, dist = 1e4f;
@@ -205,14 +269,17 @@ static V3 lighting(const Prim *P, int np, const Light *L, int nl, const Env *env
             att *= clampf(1.f - (dist / (r * 10.f)) * (dist / (r * 10.f)), 0, 1);
             if (ty == 1) att *= smooth(l[11], l[12], dot(mul(Ld, -1.f), norm(v3(l[4], l[5], l[6]))));
         }
-        float nl_ = fmaxf(dot(n, Ld), 0.f);
+        float raw = dot(n, Ld);
+        float nl_ = wrap > 0 ? clampf((raw + wrap) / (1.f + wrap), 0.f, 1.f) : fmaxf(raw, 0.f);
         if (nl_ <= 0 || att < 0.002f) continue;
         float sh = 1.f;
         if (do_shadow && l[13] > 0.5f) sh = soft_shadow(P, np, add(pos, mul(n, 0.02f)), Ld, fminf(dist, 60.f), time, ty == 1 ? 12.f : 18.f);
         V3 lc = v3(l[7], l[8], l[9]);
         V3 h = norm(add(Ld, mul(vdir, -1.f)));
-        float sp = powf(fmaxf(dot(n, h), 0.f), shin) * spec;
-        col = add(col, mul(mulv(lc, add(mul(alb, nl_), v3(sp, sp, sp))), att * sh));
+        float sp = powf(fmaxf(dot(n, h), 0.f), shin) * spec * (raw > 0 ? 1.f : 0.f);
+        V3 dif = mul(alb, nl_);
+        if (wrap > 0 && raw < 0.3f) dif = mulv(dif, v3(1.25f, 0.85f, 0.8f)); // தோல் ஒளி ஊடுருவல் (சிவப்பு விளிம்பு)
+        col = add(col, mul(mulv(lc, add(dif, v3(sp, sp, sp))), att * sh));
     }
     return col;
 }
@@ -246,13 +313,23 @@ static Hit trace(const Prim *P, int np, const Cands *c, const Env *env, V3 ro, V
 
 static V3 shade_hit(const Prim *P, int np, const Light *L, int nl, const Env *env, Hit h, V3 rd, float time, int do_shadow, int depth,
                     float *alpha_out, float *refl_out) {
-    V3 alb, em = v3(0, 0, 0); float spec, shin = 40.f, refl = 0, alpha = 1.f;
+    V3 alb, em = v3(0, 0, 0); float spec, shin = 40.f, refl = 0, alpha = 1.f, wrap = 0.f;
     if (h.kind == 1) { floor_mat(env, h.pos, &alb, &refl, &spec); shin = 70.f; }
     else {
         const Prim *p = &P[h.obj];
         alb = P_COL(p); spec = p->f[20]; shin = p->f[21]; refl = p->f[22]; em = P_EMI(p); alpha = p->f[26];
+        int mat = (int)p->f[31];
+        V3 q = h.pos;
+        if (mat == 1) wrap = 0.4f;                                            // தோல்
+        else if (mat == 2) { float w = 0.85f + 0.3f * vnoise(q.x * 90.f + q.z * 30.f, q.y * 90.f); alb = mul(alb, w); }  // துணி
+        else if (mat == 3) { float w = 0.55f + 0.9f * fbm(q.x * 4.f + q.z * 3.f, q.y * 4.f + q.z * 2.f); alb = mul(alb, w); } // இலை
+        else if (mat == 4) { float w = 0.85f + 0.3f * fbm(q.x * 16.f + q.z * 9.f, q.y * 16.f); alb = mul(alb, w); } // சுவர்
+        else if (mat == 5) { float w = 0.6f + 0.8f * vnoise(q.x * 14.f + q.z * 14.f, q.y * 2.f); alb = mul(alb, w); } // மரப்பட்டை
+        else if (mat == 6) { float w = 0.5f + 0.5f * vnoise(q.x * 30.f + q.z * 30.f, q.y * 4.f); alb = mul(alb, 0.8f + 0.4f * w); } // முடி
     }
-    V3 c = lighting(P, np, L, nl, env, h.pos, h.n, rd, alb, spec, shin, do_shadow, time);
+    float ao = (depth == 0 && do_shadow) ? ao_at(P, np, add(h.pos, mul(h.n, 0.005f)), h.n, time) : 1.f;
+    V3 c = lighting(P, np, L, nl, env, h.pos, h.n, rd, alb, spec, shin, do_shadow, time, wrap, ao);
+    c = mul(c, 0.55f + 0.45f * ao);
     // விளிம்பு ஒளி (fresnel) — ஆழம் தரும்
     float fr = powf(1.f - fmaxf(dot(h.n, mul(rd, -1.f)), 0.f), 3.f);
     c = add(c, mul(mulv(alb, v3(E(3), E(4), E(5))), fr * 0.25f));
@@ -261,6 +338,45 @@ static V3 shade_hit(const Prim *P, int np, const Light *L, int nl, const Env *en
     if (h.kind == 1) *refl_out = refl * (0.1f + 0.9f * fr);
     return c;
 }
+
+static V3 pixel(const Prim *P, int np, const Light *L, int nl, const Env *env, V3 cp, V3 cr, V3 cu, V3 cf, float tanx, float tany,
+                int W, int H, float px, float py, float time, float fogd, V3 fogc) {
+    float u = (px / W * 2.f - 1.f) * tanx, v = (1.f - py / H * 2.f) * tany;
+    V3 rd = norm(add(cf, add(mul(cr, u), mul(cu, v))));
+    V3 ro = cp;
+    V3 acc = v3(0, 0, 0);
+    float trans = 1.f, travelled = 0.f;
+    float tmin = 0.05f;
+    for (int layer = 0; layer < 3 && trans > 0.03f; layer++) {
+        Cands c; gather(P, np, ro, rd, 140.f, &c);
+        Hit h = trace(P, np, &c, env, ro, rd, 140.f, time, tmin);
+        V3 col; float alpha = 1.f, refl = 0;
+        float tt = h.t;
+        if (h.kind == 0) { col = sky_color(env, rd); tt = 120.f; alpha = 1.f; }
+        else {
+            col = shade_hit(P, np, L, nl, env, h, rd, time, 1, 0, &alpha, &refl);
+            if (refl > 0.01f) {
+                V3 rr = sub(rd, mul(h.n, 2.f * dot(rd, h.n)));
+                V3 ro2 = add(h.pos, mul(h.n, 0.03f));
+                Cands c2; gather(P, np, ro2, rr, 90.f, &c2);
+                Hit h2 = trace(P, np, &c2, env, ro2, rr, 90.f, time, 0.02f);
+                V3 rc;
+                if (h2.kind == 0) { rc = sky_color(env, rr); rc = v3(fminf(rc.x, 1.4f), fminf(rc.y, 1.4f), fminf(rc.z, 1.4f)); }
+                else { float a2, r2; rc = shade_hit(P, np, L, nl, env, h2, rr, time, 0, 1, &a2, &r2);
+                       float f2 = expf(-fogd * (h.t + h2.t)); rc = mix3(fogc, rc, f2); }
+                col = mix3(col, mul(rc, 0.7f), clampf(refl, 0, 1));
+            }
+        }
+        if (h.kind != 0) { float f = expf(-fogd * (travelled + tt)); col = mix3(fogc, col, f); }
+        acc = add(acc, mul(col, trans * (h.kind == 2 ? alpha : 1.f)));
+        if (h.kind != 2 || alpha >= 0.999f) { trans = 0; break; }
+        trans *= (1.f - alpha);
+        travelled += h.t; ro = add(h.pos, mul(rd, 0.06f)); tmin = 0.0f;
+    }
+    return acc;
+}
+
+static inline float lum(V3 c) { return fminf(0.3f * c.x + 0.59f * c.y + 0.11f * c.z, 3.f); }
 
 void render(const Prim *P, int np, const Light *L, int nl, const float *envf, const float *cam, int W, int H, float *out) {
     Env envs; memcpy(envs.f, envf, sizeof(float) * 64);
@@ -271,42 +387,27 @@ void render(const Prim *P, int np, const Light *L, int nl, const float *envf, co
     float fogd = E(15);
     V3 fogc = v3(E(12), E(13), E(14));
 #pragma omp parallel for schedule(dynamic, 4)
-    for (int y = 0; y < H; y++) {
+    for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
-            float u = ((x + 0.5f) / W * 2.f - 1.f) * tanx, v = (1.f - (y + 0.5f) / H * 2.f) * tany;
-            V3 rd = norm(add(cf, add(mul(cr, u), mul(cu, v))));
-            V3 ro = cp;
-            V3 acc = v3(0, 0, 0);
-            float trans = 1.f, travelled = 0.f;
-            float tmin = 0.05f;
-            for (int layer = 0; layer < 3 && trans > 0.03f; layer++) {
-                Cands c; gather(P, np, ro, rd, 140.f, &c);
-                Hit h = trace(P, np, &c, env, ro, rd, 140.f, time, tmin);
-                V3 col; float alpha = 1.f, refl = 0;
-                float tt = h.t;
-                if (h.kind == 0) { col = sky_color(env, rd); tt = 120.f; alpha = 1.f; }
-                else {
-                    col = shade_hit(P, np, L, nl, env, h, rd, time, 1, 0, &alpha, &refl);
-                    if (refl > 0.01f) { // ஒரு பிரதிபலிப்பு
-                        V3 rr = sub(rd, mul(h.n, 2.f * dot(rd, h.n)));
-                        V3 ro2 = add(h.pos, mul(h.n, 0.03f));
-                        Cands c2; gather(P, np, ro2, rr, 90.f, &c2);
-                        Hit h2 = trace(P, np, &c2, env, ro2, rr, 90.f, time, 0.02f);
-                        V3 rc;
-                        if (h2.kind == 0) { rc = sky_color(env, rr); rc = v3(fminf(rc.x, 1.4f), fminf(rc.y, 1.4f), fminf(rc.z, 1.4f)); }
-                        else { float a2, r2; rc = shade_hit(P, np, L, nl, env, h2, rr, time, 0, 1, &a2, &r2);
-                               float f2 = expf(-fogd * (h.t + h2.t)); rc = mix3(fogc, rc, f2); }
-                        col = mix3(col, mul(rc, 0.7f), clampf(refl, 0, 1));
-                    }
-                }
-                if (h.kind != 0) { float f = expf(-fogd * (travelled + tt)); col = mix3(fogc, col, f); }
-                acc = add(acc, mul(col, trans * (h.kind == 2 ? alpha : 1.f)));
-                if (h.kind != 2 || alpha >= 0.999f) { trans = 0; break; }
-                trans *= (1.f - alpha);
-                travelled += h.t; ro = add(h.pos, mul(rd, 0.06f)); tmin = 0.0f;
-            }
+            V3 a = pixel(P, np, L, nl, env, cp, cr, cu, cf, tanx, tany, W, H, x + 0.5f, y + 0.5f, time, fogd, fogc);
             float *o = out + ((size_t)y * W + x) * 3;
-            o[0] = acc.x; o[1] = acc.y; o[2] = acc.z;
+            o[0] = a.x; o[1] = a.y; o[2] = a.z;
         }
-    }
+    // விளிம்பு பிக்சல்களுக்கு மட்டும் கூடுதல் மாதிரி (anti-aliasing)
+    float *tmp = (float *)malloc(sizeof(float) * (size_t)W * H);
+    for (size_t i = 0; i < (size_t)W * H; i++) tmp[i] = lum(v3(out[i * 3], out[i * 3 + 1], out[i * 3 + 2]));
+    static const float jx[4] = {0.25f, 0.75f, 0.25f, 0.75f}, jy[4] = {0.25f, 0.25f, 0.75f, 0.75f};
+#pragma omp parallel for schedule(dynamic, 4)
+    for (int y = 1; y < H - 1; y++)
+        for (int x = 1; x < W - 1; x++) {
+            size_t i = (size_t)y * W + x;
+            float c0 = tmp[i];
+            float g = fmaxf(fmaxf(fabsf(c0 - tmp[i - 1]), fabsf(c0 - tmp[i + 1])), fmaxf(fabsf(c0 - tmp[i - W]), fabsf(c0 - tmp[i + W])));
+            if (g < 0.06f * (0.3f + c0)) continue;
+            V3 s = v3(out[i * 3], out[i * 3 + 1], out[i * 3 + 2]);
+            for (int k = 0; k < 4; k++) s = add(s, pixel(P, np, L, nl, env, cp, cr, cu, cf, tanx, tany, W, H, x + jx[k], y + jy[k], time, fogd, fogc));
+            s = mul(s, 0.2f);
+            out[i * 3] = s.x; out[i * 3 + 1] = s.y; out[i * 3 + 2] = s.z;
+        }
+    free(tmp);
 }

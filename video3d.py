@@ -157,6 +157,7 @@ def render_scene3d(cfg, kind, spec, dur, fps, caption_rgba, out_path, mp3, seed=
             d = t - ft
             if 0 <= d < 0.08: flash = 1.0 if d < 0.03 else (0.2 if d < 0.05 else 0.7)
         sc.lights.append(S.moon_light(env_name, flash))
+        sc.lights.append(S.fill_light(env_name))
         for l in spec.get("lights") or []:
             sc.lights.append([0, float(l.get("x", 0)) * 0.325 * depth_z(float(l.get("depth", 0.3))), float(l.get("y", 2)), depth_z(float(l.get("depth", 0.3))), 0, 0, 0,
                               *[c * float(l.get("intensity", 1)) for c in hexcol(l.get("color"), (1, 0.8, 0.5))], 3.0, 0, 0, 0, 0, 0])
@@ -185,7 +186,10 @@ def render_scene3d(cfg, kind, spec, dur, fps, caption_rgba, out_path, mp3, seed=
             cx += rng.uniform(-1, 1) * 0.05 * sh; h_ = h + rng.uniform(-1, 1) * 0.04 * sh
         else:
             h_ = h
-        fov = float(cam_spec.get("fov", 60.0))
+        fov = float(cam_spec.get("fov", 52.0))
+        if fol is not None and 0 <= int(fol) < len(poses) and "move" not in ("none",):
+            # நடிகரை நெருங்கிய க்ளோஸ்-அப்: முகம் தெளிவாக
+            cz = min(max(cz, (fz_ - 3.3) * min(1.0, e * 1.6 + 0.2)), max(0.0, min([p[1] for j, p in enumerate(poses) if j != int(fol)] + [fz_]) - 2.6, 0.0) if False else max(0.0, min(fz_ - 3.0, min([p[1] for j, p in enumerate(poses) if j != int(fol)] + [99.0]) - 2.6))); fov = float(cam_spec.get("fov", 40.0))
         cam = S.camera_arrays((cx, h_, cz), tgt, math.tan(math.radians(fov / 2)), roll=(rng.uniform(-1, 1) * 0.01 * sh if sh else 0))
         hdr = S.call_render(sc, env, cam, rW, rH)
         img = S.tonemap(hdr, env[34], con=env[35])

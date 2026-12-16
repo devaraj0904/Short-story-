@@ -43,12 +43,12 @@ class Group:
     def __init__(self, scene, pos=(0, 0, 0), yaw=0.0, scale=1.0, pitch=0.0, roll=0.0):
         self.s, self.pos, self.R, self.k = scene, np.array(pos, float), rot(yaw, pitch, roll), scale
 
-    def prim(self, kind, p, size, color, rl=None, rnd=0.0, spec=0.3, shin=30, refl=0.0, emis=(0, 0, 0), alpha=1.0, wave=0.0):
-        k = self.k
-        wp = self.pos + self.R @ (np.array(p, float) * k)
+    def prim(self, kind, p, size, color, rl=None, rnd=0.0, spec=0.3, shin=30, refl=0.0, emis=(0, 0, 0), alpha=1.0, wave=0.0, k=0.0, grp=0, mat=0):
+        sk = self.k
+        wp = self.pos + self.R @ (np.array(p, float) * sk)
         R = self.R @ (rl if rl is not None else np.eye(3))
-        size = [x * k for x in size]
-        self.s.add(kind, wp, size, color, R, rnd * k, spec, shin, refl, emis, alpha, wave * k)
+        size = [x * sk for x in size]
+        self.s.add(kind, wp, size, color, R, rnd * sk, spec, shin, refl, emis, alpha, wave * sk, k * sk, grp, mat)
 
     def light(self, kind, p, d, color, radius, outer=0.8, inner=0.92, shadow=0):
         k = self.k
@@ -61,7 +61,7 @@ class Scene:
     def __init__(self):
         self.P, self.lights = [], []
 
-    def add(self, kind, pos, size, color, R, rnd, spec, shin, refl, emis, alpha, wave):
+    def add(self, kind, pos, size, color, R, rnd, spec, shin, refl, emis, alpha, wave, k=0.0, grp=0, mat=0):
         a = list(size) + [0, 0, 0]
         if kind == T_ELL: p13 = (size[0], size[1], size[2], 0); bound = max(size)
         elif kind == T_BOX: p13 = (size[0], size[1], size[2], rnd); bound = math.sqrt(sum(x * x for x in size))
@@ -71,7 +71,7 @@ class Scene:
         f = np.zeros(32, np.float32)
         f[0] = kind; f[1:4] = pos; f[4:13] = R.T.flatten()          # உலகம் -> உள்ளூர்
         f[13:17] = p13; f[17:20] = color; f[20] = spec; f[21] = shin; f[22] = refl; f[23:26] = emis
-        f[26] = alpha; f[27] = bound + (0.03 if kind == T_RCONE else 0); f[28] = wave
+        f[26] = alpha; f[27] = bound + (0.03 if kind == T_RCONE else 0) + k; f[28] = wave; f[29] = k; f[30] = grp; f[31] = mat
         self.P.append(f)
 
     def ell(self, g, p, r, color, **kw): g.prim(T_ELL, p, r, color, **kw)
@@ -315,82 +315,171 @@ def arm_pose(pose, sx, ph, t):
     return (breath, sx * 0.12, 0.18, 0)
 
 
+# ====================================================================== யதார்த்த மனித மாடல் v2 (smooth-blend உடல்)
+def _frame_y(d):
+    d = np.array(d, float); d /= np.linalg.norm(d)
+    up = np.array([0.0, 0.0, 1.0]) if abs(d[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    x = np.cross(up, d); x /= np.linalg.norm(x); z = np.cross(x, d)
+    return np.stack([x, d, z], axis=1)
+
+
+def taper(g, p0, p1, r0, r1, col, **kw):
+    """p0 (ஆரம் r0) -> p1 (ஆரம் r1) வட்டமுனை கூம்பு"""
+    p0, p1 = np.array(p0, float), np.array(p1, float)
+    L = float(np.linalg.norm(p1 - p0))
+    g.prim(T_RCONE, tuple(p0), (r0, max(L, 1e-3), r1), col, rl=_frame_y(p1 - p0), **kw)
+
+
+def limb_t(g, joint, L1, L2, r, c1, c2, a1, a2, roll=0.0, roll2=0.0, grp1=2, grp2=1, mat1=2, mat2=1, k=0.04, spec=0.2):
+    """தோள்/இடுப்பு -> முழங்கை -> மணிக்கட்டு. r=(மேல், நடு, கீழ்). இணைந்த tapered பகுதிகள்."""
+    j = np.array(joint, float)
+    R1 = rot(0, a1, roll)
+    el = j + R1 @ np.array([0, -L1, 0])
+    taper(g, j, el, r[0], r[1], c1, k=k, grp=grp1, mat=mat1, spec=spec)
+    R2 = R1 @ rot(0, a2, roll2)
+    wr = el + R2 @ np.array([0, -L2, 0])
+    taper(g, el, wr, r[1], r[2], c2, k=k, grp=grp2, mat=mat2, spec=spec)
+    return el, wr, R2
+
+
+def hand_t(g, wr, R2, sx, s, skin, curl=0.35):
+    """உள்ளங்கை + 4 விரல் + பெருவிரல் (s = அளவு)"""
+    palm_c = wr + R2 @ np.array([0, -0.045 * s, 0])
+    g.prim(T_ELL, tuple(palm_c), (0.032 * s, 0.046 * s, 0.016 * s), skin, rl=R2, k=0.012, grp=1, mat=1)
+    for i, off in enumerate((-0.024, -0.008, 0.008, 0.024)):
+        ln = (0.05 + 0.006 * (1 if i in (1, 2) else 0)) * s
+        base = wr + R2 @ np.array([off * s * 1.0 * -sx, -0.085 * s, 0])
+        c = curl * (1.0 + 0.1 * i)
+        d = R2 @ np.array([-sx * math.sin(c), -math.cos(c), -0.15 * math.sin(c)])
+        taper(g, base, base + d * ln, 0.0075 * s, 0.0062 * s, skin, k=0.01, grp=1, mat=1)
+    d = R2 @ np.array([-sx * 0.55, -0.7, -0.5 - curl * 0.3])
+    b = wr + R2 @ np.array([-sx * 0.026 * s, -0.04 * s, -0.004 * s])
+    taper(g, b, b + d * 0.045 * s, 0.0105 * s, 0.0075 * s, skin, k=0.012, grp=1, mat=1)
+
+
+def face_t(hg, rx, ry, rz, skin, hair, mood, talk, t, blink, gaze=(0.0, 0.0), female=False, kid=False, eye_col=(0.17, 0.09, 0.04), lip_col=None):
+    """தெளிவான முகம்: கண்+இமை+புருவம்+மூக்கு+உதடு+வாய்+காது (எல்லாம் மென்மையா இணைந்தது)"""
+    lip_col = lip_col or (0.62, 0.26, 0.26) if not female else (0.72, 0.2, 0.25)
+    hg.prim(T_ELL, (0, 0, 0), (rx, ry, rz), skin, k=0.03, grp=1, mat=1, spec=0.25, shin=25)
+    hg.prim(T_ELL, (0, -0.42 * ry, -0.22 * rz), (0.8 * rx, 0.5 * ry, 0.78 * rz), skin, k=0.04, grp=1, mat=1)             # தாடை
+    hg.prim(T_ELL, (0, -0.74 * ry, -0.66 * rz), (0.3 * rx, 0.14 * ry, 0.3 * rz), skin, k=0.02, grp=1, mat=1)               # நாடி
+    for sx in (-1, 1):
+        hg.prim(T_ELL, (sx * 0.52 * rx, -0.26 * ry, -0.68 * rz), (0.34 * rx, 0.3 * ry, 0.3 * rz), skin, k=0.025, grp=1, mat=1)  # கன்னம்
+        hg.prim(T_ELL, (sx * 1.0 * rx, -0.06 * ry, 0.06 * rz), (0.1 * rx, 0.2 * ry, 0.12 * rz), skin, k=0.03, grp=1, mat=1)    # காது
+    # மூக்கு
+    hg.prim(T_ELL, (0, 0.0 * ry, -0.98 * rz), (0.06 * rx, 0.2 * ry, 0.09 * rz), skin, k=0.01, grp=1, mat=1)
+    hg.prim(T_ELL, (0, -0.16 * ry, -1.12 * rz), (0.11 * rx, 0.085 * ry, 0.12 * rz), skin, k=0.008, grp=1, mat=1)
+    for sx in (-1, 1):
+        hg.prim(T_ELL, (sx * 0.1 * rx, -0.2 * ry, -1.02 * rz), (0.06 * rx, 0.06 * ry, 0.07 * rz), skin, k=0.006, grp=1, mat=1)
+        hg.prim(T_ELL, (sx * 0.045 * rx, -0.245 * ry, -1.12 * rz), (0.02 * rx, 0.014 * ry, 0.02 * rz), (0.12, 0.05, 0.04))
+    # கண்கள்
+    er = (0.34 if not kid else 0.38) * rx
+    eo = {"scared": 1.3, "angry": 0.85, "sad": 0.8, "happy": 0.98, "neutral": 1.0}.get(mood, 1.0) * (0.05 if blink else 1.0)
+    for sx in (-1, 1):
+        ex, ey, ez = sx * 0.42 * rx, 0.12 * ry, -0.93 * rz
+        hg.prim(T_ELL, (ex, ey, ez), (er, er, er * 0.95), (0.96, 0.95, 0.93), spec=0.9, shin=90)
+        gx, gy = gaze
+        ir = er * 0.58
+        hg.prim(T_ELL, (ex + gx * er * 0.25, ey + gy * er * 0.25, ez - er * 0.62), (ir, ir, er * 0.3), eye_col, spec=0.6, shin=60)
+        hg.prim(T_ELL, (ex + gx * er * 0.25, ey + gy * er * 0.25, ez - er * 0.86), (ir * 0.5, ir * 0.5, er * 0.15), (0.01, 0.01, 0.012))
+        hg.prim(T_ELL, (ex + er * 0.25, ey + er * 0.3, ez - er * 0.97), (er * 0.1,) * 3, (1, 1, 1), emis=(1.4, 1.4, 1.4))
+        lower = ey + er * (-1.0 + 1.75 * max(0.0, min(eo, 1.45)))
+        hg.prim(T_ELL, (ex, lower + er * 0.42, ez), (er * 1.06, er * 0.46, er * 1.04), skin, k=0.006, grp=1, mat=1)        # மேல் இமை
+        hg.prim(T_ELL, (ex, ey - er * 0.98, ez), (er * 1.05, er * 0.3, er * 1.0), skin, k=0.006, grp=1, mat=1)               # கீழ் இமை
+        hg.prim(T_ELL, (ex, lower - er * 0.02, ez - er * 1.0), (er * 1.0, er * 0.05, er * 0.2), (0.03, 0.02, 0.02))                  # இமை முடி
+        raise_ = {"scared": 1.6, "sad": 0.6, "happy": 0.4, "angry": -0.2}.get(mood, 0.2)
+        tilt = {"angry": 0.38, "sad": -0.32, "scared": -0.3}.get(mood, 0.0)
+        hg.prim(T_ELL, (ex, ey + er * (1.7 + raise_ * 0.8), ez - er * 0.5), (er * 1.2, er * 0.2, er * 0.3), hair, rl=rot(0, 0, sx * tilt), mat=6, k=0.02, grp=4)
+    # வாய்
+    op = ((0.5 + 0.5 * math.sin(t * 15)) * 0.55 + 0.1 if talk else 0.0)
+    op = max(op, {"scared": 0.55, "angry": 0.05, "sad": 0.0}.get(mood, 0.0))
+    sm = {"happy": 0.7, "neutral": 0.1, "scared": -0.15, "angry": -0.45, "sad": -0.65}.get(mood, 0.2)
+    my = -0.46 * ry
+    mz = -1.0 * rz
+    hg.prim(T_ELL, (0, my + 0.045 * ry, mz - 0.03 * rz), (0.17 * rx, 0.022 * ry + 0.003, 0.05 * rz), lip_col, k=0.02, grp=6, mat=1, spec=0.5, shin=40)
+    hg.prim(T_ELL, (0, my - 0.06 * ry - op * 0.17 * ry, mz - 0.02 * rz), (0.15 * rx, 0.032 * ry, 0.05 * rz), lip_col, k=0.02, grp=6, mat=1, spec=0.5, shin=40)
+    if op > 0.05:
+        hg.prim(T_ELL, (0, my - 0.03 * ry - op * 0.07 * ry, mz + 0.0 * rz), (0.15 * rx, 0.015 * ry + op * 0.1 * ry, 0.05 * rz), (0.18, 0.03, 0.04))
+        hg.prim(T_ELL, (0, my + 0.0 * ry, mz - 0.01 * rz), (0.12 * rx, 0.022 * ry, 0.03 * rz), (0.95, 0.94, 0.9))
+    for sx in (-1, 1):
+        hg.prim(T_ELL, (sx * 0.22 * rx * (1 + 0.12 * sm), my + 0.04 * ry * sm - 0.01 * ry, mz + 0.01 * rz), (0.05 * rx, 0.035 * ry, 0.05 * rz), skin, k=0.006, grp=1, mat=1)
+        hg.prim(T_ELL, (sx * 0.5 * rx, -0.24 * ry + 0.07 * ry * max(0, sm), -0.72 * rz), (0.3 * rx, 0.2 * ry, 0.26 * rz), (min(1, skin[0] * 1.05), skin[1] * 0.95, skin[2] * 0.95), k=0.04, grp=1, mat=1)
+
+
+def hair_t(hg, rx, ry, rz, hair, kind="short", kid=False, female=False):
+    hg.prim(T_ELL, (0, 0.3 * ry, 0.2 * rz), (1.07 * rx, 0.86 * ry, 0.96 * rz), hair, k=0.03, grp=4, mat=6, spec=0.45, shin=35)
+    hg.prim(T_ELL, (0, 0.55 * ry, -0.1 * rz), (0.95 * rx, 0.5 * ry, 0.9 * rz), hair, k=0.03, grp=4, mat=6, spec=0.45, shin=35)
+    if kind == "long" or female:
+        hg.prim(T_ELL, (0, -0.55 * ry, 0.6 * rz), (0.98 * rx, 1.35 * ry, 0.5 * rz), hair, k=0.03, grp=4, mat=6, spec=0.45, shin=35)
+        for sx in (-1, 1):
+            hg.prim(T_ELL, (sx * 0.98 * rx, -0.35 * ry, 0.1 * rz), (0.16 * rx, 0.85 * ry, 0.3 * rz), hair, k=0.03, grp=4, mat=6)
+    if kid or kind == "fringe":
+        hg.prim(T_ELL, (0, 0.52 * ry, -0.76 * rz), (0.82 * rx, 0.2 * ry, 0.22 * rz), hair, k=0.03, grp=4, mat=6, spec=0.45)
+    if kind == "bald": pass
+
+
 def human(sc, pos, yaw=0.0, scale=1.0, t=0.0, kind="child", pose="idle", talk=False, shirt=(0.8, 0.15, 0.12), pants=(0.12, 0.15, 0.4),
-          skin=(0.9, 0.62, 0.45), hair=(0.05, 0.03, 0.02), skirt=False, coat=False, mood="happy", long_hair=False):
-    D = HUMAN["adult" if kind == "adult" else "child"]
+          skin=(0.9, 0.62, 0.45), hair=(0.05, 0.03, 0.02), skirt=False, coat=False, mood="happy", long_hair=False, sleeves="short", old=False, gaze=(0.0, 0.0)):
+    ad = kind == "adult"
+    D = dict(hip=0.93, l1=0.45, l2=0.43, th=0.52, sw=0.2, hw=0.095, rx=0.078, ry=0.108, rz=0.092, al1=0.3, al2=0.27, ar=0.044, neck=0.07, trz=0.105, tw=0.9, hs=1.0) if ad else \
+        dict(hip=0.6, l1=0.29, l2=0.27, th=0.37, sw=0.135, hw=0.07, rx=0.07, ry=0.093, rz=0.082, al1=0.2, al2=0.18, ar=0.032, neck=0.045, trz=0.08, tw=0.85, hs=0.72)
     g = Group(sc, pos, yaw, scale)
     moving = pose in ("walk", "run")
-    ph = t * (9.0 if pose == "walk" else 13.0)
-    bob = abs(math.sin(ph)) * (0.03 if pose == "walk" else 0.07) if moving else (abs(math.sin(t * 8)) * 0.08 if pose == "cheer" else 0.0)
-    crouch = 0.05 if pose == "scared" else 0.0
+    ph = t * (10.0 if pose == "walk" else 14.0)
+    bob = abs(math.sin(ph)) * (0.025 if pose == "walk" else 0.06) if moving else (abs(math.sin(t * 8)) * 0.07 if pose == "cheer" else math.sin(t * 2.0) * 0.004)
+    crouch = 0.04 if pose == "scared" else 0.0
     hipy = D["hip"] + bob - crouch
-    # ---- கால்கள் (வேர் குழு)
+    pc = (0.05, 0.05, 0.07) if coat else pants
+    sh_col = (0.04, 0.04, 0.055) if coat else shirt
+    shoe = (0.92, 0.92, 0.95) if not ad else (0.05, 0.04, 0.04)
+    lr = 0.058 if ad else 0.042
+    # கால்கள்
     for sx in (-1, 1):
         if moving:
-            s = math.sin(ph + (0 if sx < 0 else math.pi)); c = math.cos(ph + (0 if sx < 0 else math.pi))
-            amp = 0.7 if pose == "walk" else 1.0
-            a1, a2 = s * amp, -(max(0.0, c) * (0.9 if pose == "walk" else 1.5))
-        elif pose == "scared":
-            a1, a2 = 0.15 * sx * math.sin(t * 22), -0.1
-        else:
-            a1, a2 = 0, 0
-        limb(g, (sx * D["hw"], hipy, 0), D["l1"], D["l2"], D["lr"], D["lr"] * 0.92, (0.04, 0.04, 0.06) if coat else pants, (0.04, 0.04, 0.06) if coat else pants,
-             a1=a1, a2=a2, roll=sx * 0.03, end=((D["lr"] * 1.2, 0.04 * (1.6 if kind == "adult" else 1.0), 0.1 * (1.5 if kind == "adult" else 1.0)), (0.9, 0.9, 0.92) if kind == "child" else (0.05, 0.04, 0.04)))
-    # ---- மேல் உடல் (இடுப்பில் இணைப்பு)
-    lean = {"scared": -0.18, "sad": 0.15, "run": 0.22, "walk": 0.05, "cheer": -0.05}.get(pose, 0.0)
+            s_ = math.sin(ph + (0 if sx < 0 else math.pi)); c_ = math.cos(ph + (0 if sx < 0 else math.pi))
+            amp = 0.75 if pose == "walk" else 1.05
+            a1, a2 = s_ * amp, -(max(0.0, c_) * (1.0 if pose == "walk" else 1.6))
+        elif pose == "scared": a1, a2 = 0.12 * sx * math.sin(t * 22), -0.12
+        else: a1, a2 = 0, 0
+        j = (sx * D["hw"], hipy, 0)
+        R1 = rot(0, a1, sx * 0.03)
+        kn = np.array(j) + R1 @ np.array([0, -D["l1"], 0])
+        taper(g, j, kn, lr * 1.35, lr * 0.95, pc, k=0.05, grp=3, mat=2, spec=0.12)
+        R2 = R1 @ rot(0, a2, 0)
+        an = kn + R2 @ np.array([0, -D["l2"], 0])
+        taper(g, kn, an, lr * 0.95, lr * 0.68, pc, k=0.05, grp=3, mat=2, spec=0.12)
+        fl = 0.2 if ad else 0.15
+        taper(g, an + R2 @ np.array([0, -0.0, 0.0]), an + R2 @ np.array([0, -0.035, -fl]), lr * 0.78, lr * 0.62, shoe, spec=0.5, shin=40, k=0.02, grp=5)
+    # மேல் உடல்
+    lean = {"scared": -0.16, "sad": 0.14, "run": 0.2, "walk": 0.05, "cheer": -0.05}.get(pose, 0.0)
     ug = Group(sc, g.pos + g.R @ (np.array([0, hipy, 0]) * scale), 0, scale)
     ug.R = g.R @ rot(math.sin(ph) * 0.1 if moving else 0.0, -lean, 0.0)
-    tr = D["tr"]; th = D["th"]
-    body = (0.03, 0.03, 0.045) if coat else shirt
-    ug.prim(T_ELL, (0, 0.0, 0), (D["hw"] * 1.7, 0.09 * (1 + (kind == "adult")), tr[2] * 0.95), (0.04, 0.04, 0.06) if coat else pants)
-    ug.prim(T_ELL, (0, th * 0.52, 0), (tr[0], tr[1], tr[2]), body, spec=0.2, shin=20)
-    ug.prim(T_ELL, (0, th * 0.88, 0), (D["sw"] * 1.05, th * 0.2, tr[2] * 0.9), body, spec=0.2, shin=20)
+    th, sw, tz = D["th"], D["sw"], D["trz"]
+    ug.prim(T_ELL, (0, 0.02, 0), (D["hw"] * 1.7, 0.1 if ad else 0.075, tz * 0.95), pc, k=0.06, grp=3, mat=2)
+    ug.prim(T_ELL, (0, th * 0.42, 0), (sw * 0.8, th * 0.3, tz * 0.88), sh_col, k=0.07, grp=2, mat=2, spec=0.12)
+    ug.prim(T_ELL, (0, th * 0.76, 0.004), (sw * 0.96, th * 0.27, tz), sh_col, k=0.07, grp=2, mat=2, spec=0.12)
     if skirt or coat:
-        ad = kind == "adult"
-        hh = (0.5 if coat else 0.36) if ad else 0.24
-        col = (0.03, 0.03, 0.045) if coat else shirt
-        for i in range(3):
-            fr = (i + 0.5) / 3.0
-            rad = D["hw"] * (1.7 + 1.1 * fr * (0.8 if coat else 1.0)) + 0.02
-            ug.prim(T_CYL, (0, -hh * fr + 0.03, 0), (rad, hh / 6 + 0.005), col, rl=None, rnd=0.015, spec=0.15)
-    ug.prim(T_CAP, (0, th + D["neck"] * 0.5, 0), (D["hr"] * 0.33, D["neck"] * 0.4), skin)
-    # ---- கைகள் (தோளில் இணைப்பு)
+        hh = (0.52 if coat else 0.4) if ad else 0.26
+        taper(ug, (0, 0.03, 0), (0, -hh, 0), D["hw"] * 1.55, D["hw"] * (2.05 if ad else 1.95), sh_col, k=0.04, grp=2, mat=2, spec=0.12)
+    taper(ug, (0, th * 0.9, 0), (0, th + D["neck"] + D["ry"] * 0.2, 0.0), D["ar"] * 1.15, D["ar"] * 1.0, skin, k=0.05, grp=1, mat=1)
+    # கைகள்
+    long_sl = sleeves == "long" or coat
     for sx in (-1, 1):
         p, r, e, r2 = arm_pose(pose, sx, ph, t)
-        sh = (sx * D["sw"], th * 0.93, 0)
-        ug.prim(T_ELL, sh, (D["ar"] * 1.35,) * 3, body)
-        limb(ug, sh, D["al1"], D["al2"], D["ar"], D["ar"] * 0.9, body, (0.03, 0.03, 0.045) if coat else skin, a1=p, a2=e, roll=r, roll2=r2,
-             end=((D["ar"] * 1.15,) * 3, skin))
-    # ---- தலை
-    hr = D["hr"]
-    hy = th + D["neck"] + hr * 0.92
+        sh = (sx * sw, th * 0.92, 0)
+        ug.prim(T_ELL, sh, (D["ar"] * 1.25,) * 3, sh_col, k=0.05, grp=2, mat=2)
+        el, wr, R2 = limb_t(ug, sh, D["al1"], D["al2"], (D["ar"] * 1.3, D["ar"] * 1.0, D["ar"] * 0.78), sh_col, sh_col if long_sl else skin, p, e, roll=r, roll2=r2,
+                            grp2=2 if long_sl else 1, mat2=2 if long_sl else 1)
+        curl = {"scared": 1.0, "cheer": 0.2, "wave": 0.12, "point": 0.2}.get(pose, 0.35)
+        hand_t(ug, wr, R2, sx, D["hs"] * 1.25 / 1.0, skin, curl)
+    # தலை
+    hy = th + D["neck"] + D["ry"] * 0.82
     tilt = {"sad": 0.3, "scared": -0.1, "think": -0.1}.get(pose, 0.0)
-    hg = Group(sc, ug.pos + ug.R @ (np.array([0, hy, 0]) * scale), 0, scale)
+    hg = Group(sc, ug.pos + ug.R @ (np.array([0, hy, 0.01]) * scale), 0, scale)
     hg.R = ug.R @ rot(math.sin(t * 1.3) * 0.12 + (math.sin(t * 7) * 0.08 if talk else 0), tilt + (math.sin(t * 9) * 0.05 if talk else 0), 0)
-    hg.prim(T_ELL, (0, 0, 0), (hr, hr * 1.06, hr * 0.97), skin, spec=0.25, shin=25)
-    hg.prim(T_ELL, (0, hr * 0.2, hr * 0.12), (hr * 1.04, hr * 0.92, hr * 0.98), hair, spec=0.3, shin=30)
-    if long_hair:
-        hg.prim(T_ELL, (0, -hr * 0.7, hr * 0.45), (hr * 0.95, hr * 1.2, hr * 0.5), hair, spec=0.3)
-    for sx in (-1, 1):
-        hg.prim(T_ELL, (sx * hr * 0.98, -hr * 0.05, 0), (hr * 0.14, hr * 0.2, hr * 0.12), skin)
-    blink = 0.15 if (t % 3.3) < 0.12 else 1.0
-    for sx in (-1, 1):
-        hg.prim(T_ELL, (sx * hr * 0.4, -hr * 0.02, -hr * 0.9), (hr * 0.2, hr * 0.25 * blink, hr * 0.1), (0.97, 0.97, 0.97))
-        hg.prim(T_ELL, (sx * hr * 0.4, -hr * 0.02, -hr * 0.97), (hr * 0.11, hr * 0.14 * blink, hr * 0.05), (0.03, 0.02, 0.02), spec=1.2, shin=90)
-        hg.prim(T_ELL, (sx * hr * 0.37, hr * 0.03, -hr * 1.01), (hr * 0.035,) * 3, (1, 1, 1), emis=(1, 1, 1))
-        bt = (-0.3 if mood == "scared" else (0.3 if mood == "angry" else 0.0)) * sx
-        hg.prim(T_ELL, (sx * hr * 0.4, hr * 0.33, -hr * 0.92), (hr * 0.22, hr * 0.035, hr * 0.04), hair, rl=rot(0, 0, bt - (0.2 * sx if mood == "scared" else 0)))
-        hg.prim(T_ELL, (sx * hr * 0.62, -hr * 0.3, -hr * 0.8), (hr * 0.15, hr * 0.09, hr * 0.06), (1.0, 0.55, 0.5), spec=0.05)
-    hg.prim(T_ELL, (0, -hr * 0.15, -hr * 1.0), (hr * 0.09, hr * 0.1, hr * 0.08), tuple(c * 0.9 for c in skin))
-    op = (0.5 + 0.5 * math.sin(t * 14)) if talk else 0.0
-    if mood == "scared":
-        hg.prim(T_ELL, (0, -hr * 0.5, -hr * 0.93), (hr * 0.13, hr * (0.17 + 0.05 * op), hr * 0.05), (0.25, 0.03, 0.04))
-    elif mood == "angry" or mood == "sad":
-        hg.prim(T_ELL, (0, -hr * 0.5, -hr * 0.95), (hr * 0.2, hr * (0.04 + 0.1 * op), hr * 0.04), (0.35, 0.05, 0.06), rl=rot(0, 0, 0))
-    else:
-        hg.prim(T_ELL, (0, -hr * 0.47, -hr * 0.94), (hr * (0.26 - 0.08 * op), hr * (0.06 + 0.13 * op), hr * 0.04), (0.5, 0.06, 0.08))
-        if not talk:
-            hg.prim(T_ELL, (0, -hr * 0.55, -hr * 0.93), (hr * 0.28, hr * 0.05, hr * 0.04), skin)
+    blink = (t % 3.4) < 0.11
+    face_t(hg, D["rx"], D["ry"], D["rz"], skin, hair, mood, talk, t, blink, gaze, female=long_hair or skirt, kid=not ad)
+    hair_t(hg, D["rx"], D["ry"], D["rz"], hair, "long" if long_hair else ("fringe" if not ad else "short"), kid=not ad, female=long_hair)
     return g
 
 
@@ -440,13 +529,13 @@ ENVS = {
     # name: dict(sky_top, sky_hor, amb_sky, amb_gnd, fog, fog_d, moon_dir, moon_col, moon_size, stars, floor_style, floorA, floorB, refl, expo)
     "road_night": dict(top=(0.004, 0.006, 0.022), hor=(0.03, 0.036, 0.08), amb=(0.022, 0.028, 0.06), gnd=(0.008, 0.008, 0.012), fog=(0.026, 0.032, 0.06),
                        fd=0.013, moon=(-0.22, 0.36, 1.0), moonc=(0.55, 0.65, 0.95), msz=0.9993, stars=1, style=0, fa=(0.05, 0.05, 0.06),
-                       fb=(0.015, 0.03, 0.015), refl=0.4, expo=1.0, con=1.45),
+                       fb=(0.015, 0.03, 0.015), refl=0.4, expo=1.0, con=1.45, hills=1.0, hillc=(0.012, 0.016, 0.03)),
     "village_day": dict(top=(0.22, 0.45, 0.9), hor=(0.75, 0.85, 0.95), amb=(0.45, 0.55, 0.7), gnd=(0.2, 0.2, 0.15), fog=(0.7, 0.8, 0.9),
                         fd=0.008, moon=(0.4, 0.75, 0.6), moonc=(1.9, 1.75, 1.45), msz=0.9992, stars=0, style=1, fa=(0.13, 0.4, 0.1),
-                        fb=(0.1, 0.3, 0.08), refl=0.0, expo=1.0),
+                        fb=(0.1, 0.3, 0.08), refl=0.0, expo=1.0, clouds=0.55, hills=1.0, hillc=(0.38, 0.5, 0.55)),
     "forest_day": dict(top=(0.25, 0.5, 0.85), hor=(0.65, 0.8, 0.85), amb=(0.4, 0.55, 0.5), gnd=(0.12, 0.2, 0.1), fog=(0.6, 0.75, 0.7),
                        fd=0.016, moon=(0.3, 0.8, 0.5), moonc=(1.7, 1.6, 1.2), msz=0.9994, stars=0, style=1, fa=(0.1, 0.34, 0.08),
-                       fb=(0.1, 0.3, 0.08), refl=0.0, expo=1.0),
+                       fb=(0.1, 0.3, 0.08), refl=0.0, expo=1.0, clouds=0.4, hills=0.8, hillc=(0.3, 0.45, 0.42)),
     "bedroom_night": dict(top=(0.02, 0.03, 0.08), hor=(0.04, 0.05, 0.1), amb=(0.1, 0.1, 0.16), gnd=(0.06, 0.04, 0.03), fog=(0.04, 0.04, 0.07),
                           fd=0.004, moon=(0.5, 0.6, 0.6), moonc=(0.2, 0.28, 0.5), msz=0, stars=0, style=2, fa=(0.45, 0.28, 0.14),
                           fb=(0.3, 0.2, 0.1), refl=0.1, expo=1.35),
@@ -517,7 +606,17 @@ def make_env_array(name, time, extra=None):
     f[15] = e["fd"]
     f[16:19] = e["moon"]; f[19:22] = e["moonc"]; f[22] = e["msz"]; f[23] = e["stars"]; f[24] = e["style"]; f[25] = 3.6
     f[26:29] = e["fa"]; f[29:32] = e["fb"]; f[32] = e["refl"]; f[33] = time; f[34] = e["expo"]; f[35] = e.get("con", 1.0)
+    f[36] = e.get("clouds", 0.0); f[37] = e.get("hills", 0.0); f[38:41] = e.get("hillc", (0.2, 0.3, 0.3))
     return f
+
+
+def fill_light(name):
+    """கேமரா பக்க முக ஒளி (முகம் தெளிவா தெரிய) — நிழல் இல்லாத directional"""
+    name = ENV_ALIASES.get(name, name)
+    col = {"village_day": (0.62, 0.56, 0.48), "forest_day": (0.5, 0.5, 0.42), "road_night": (0.13, 0.16, 0.26), "bedroom_night": (0.32, 0.26, 0.22),
+           "haunted_house": (0.1, 0.13, 0.2)}.get(name, (0.3, 0.3, 0.3))
+    d = np.array([0.25, -0.35, 1.0]); d /= np.linalg.norm(d)
+    return [2, 0, 0, 0, *d, *col, 0, 0, 0, 0, 0, 0]
 
 
 def moon_light(name, flash=0.0):
