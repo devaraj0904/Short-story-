@@ -50,11 +50,15 @@ def plan(a):
                         print("  ஒரே மாதிரி தலைப்பு இருக்கு -> மாத்துறேன்", same[:3]); r = formats.llm(cfg, f"Write a new title for this Tamil video, clearly different from {same[:5]}. Story: {st.get('logline_en', '')}. Return ONLY JSON {{\"title_ta\":\"max 45 chars\",\"title_en\":\"...\"}}"); st.update(title_ta=r["title_ta"], title_en=r["title_en"])
                 v = len(out); d = f"work/v{v}"; os.makedirs(d, exist_ok=True); f0 = 0
                 print(f"[{key}/{kind}] {st['title_ta']} / {st['title_en']}")
-                for i, sc in enumerate(st["scenes"]):
-                    mp = f"{d}/s{i:02d}.mp3"; voice.speak.lines = []; voice.speak(cfg, key, "ta", sc, mp, st.get("narrator_gender", "male"))
-                    if not voice.speak.lines: raise RuntimeError("குரல் வரல")                      # குரலில்லா வீடியோ வேண்டாம்
-                    dur = voice.duration(mp) + .30; A = pcm(mp); acts = (sc.get("scene3d") or {}).get("actors") or []; sc["dur"] = dur; sc["f0"] = f0; sc["n"] = int(round(dur * FPS)); f0 += sc["n"]; sc["seg"] = voice.speak.lines
-                    sc["lv"] = [[l["s"], l["e"], actor_for(l["who"], acts), levels(A, l["s"], l["e"])] for l in voice.speak.lines]
+                for again in (0, 1):                                               # நடுவுல குரல் மாறினா முழு வீடியோவும் ஒரே குரலில் மறுபடி
+                    if again: voice._gem_off = True; print("  இயல்பான குரலின் இன்றைய அளவு முடிஞ்சது -> முழு வீடியோவும் ஒரே குரலில்")
+                    f0 = 0; voice.LOG.clear()
+                    for i, sc in enumerate(st["scenes"]):
+                        mp = f"{d}/s{i:02d}.mp3"; voice.speak.lines = []; voice.speak(cfg, key, "ta", sc, mp, st.get("narrator_gender", "male"))
+                        if not voice.speak.lines: raise RuntimeError("குரல் வரல")                      # குரலில்லா வீடியோ வேண்டாம்
+                        dur = voice.duration(mp) + .30; A = pcm(mp); acts = (sc.get("scene3d") or {}).get("actors") or []; sc["dur"] = dur; sc["f0"] = f0; sc["n"] = int(round(dur * FPS)); f0 += sc["n"]; sc["seg"] = voice.speak.lines
+                        sc["lv"] = [[l["s"], l["e"], actor_for(l["who"], acts), levels(A, l["s"], l["e"])] for l in voice.speak.lines]
+                    if len({x.split(":")[0] for x in voice.LOG}) == 1: break
                 st.update(frames=f0, channel=key, seed=random.randint(1, 9999), audience=ch["audience"], playlist=formats.PLAYLIST[(ch["audience"], kind)]); slots = ch["publish_slots_ist"]; hhmm = slots[kinds.index(kind) % len(slots)]; st["slot"] = hhmm
                 json.dump(st, open(f"{d}/plan.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1); out.append(st); print(f"  {f0 / FPS:.0f} வினாடி, குரல்: {sorted(set(voice.LOG))}")
                 hist.setdefault(key, []).append({"title": st["title_en"], "title_ta": st["title_ta"], "logline": st.get("logline_en", ""), "format": kind, "topic": st.get("topic", ""), "dna": st.get("dna", "")[:160], "date": f"{now:%Y-%m-%d}"})
