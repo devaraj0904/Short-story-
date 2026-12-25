@@ -21,7 +21,7 @@ for k, a in enumerate(sys.argv[1:]):
             from bl import story
             A = [x.split("+") for x in name.split(",")]; n = len(A); env, *ps = os.environ.get("CAST_ENV", "garden_day").split("/")
             sp = {"env": env, "camera": {"move": "none"}, "actors": [{"kind": (q[0] if q[0] in ("child", "girl", "adult", "woman", "grandma", "grandpa", "doll", "ghost", "teddy", "bus", "car", "cart") else "animal"), "species": q[0], "pose": q[1] if len(q) > 1 else "idle", "mood": q[2] if len(q) > 2 else "happy", "talk": len(q) > 3, "from": {"x": (j - (n - 1) / 2) * .75, "depth": .1}, "to": {"x": (j - (n - 1) / 2) * .75, "depth": .1}} for j, q in enumerate(A)]}
-            sp["env"] = q[4] if len(q) > 4 else env; up = story.build(sp, True, i, 7.0); label = name[:34]
+            sp["env"] = A[-1][4] if len(A[-1]) > 4 else env; up = story.build(sp, True, i, 7.0); label = name[:34]
         else:
             from bl import story
             from demo_stories import DEMO

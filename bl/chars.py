@@ -56,7 +56,7 @@ class Char:
         self.arm = 0.46 if big else 0.31; self.foot = 0.055; hr = self.hr; self.w = w = (0.17 if big else 0.145) * (1.2 if species in ("elephant", "bear", "teddy", "hen") else 1)
         if an: fc, bc = FUR.get(species, FUR["dog"]); sk = fur(fc); belly = fur(bc); self.skc = fc
         else: self.skc = SKIN.get(kind, "#c98a5e") if kind not in ("doll", "ghost") else ("#f6e6dc" if kind == "doll" else "#dfe6ee"); sk = skin(self.skc); belly = sk
-        self.sk = sk; top = cloth(color); self.body = empty(parent=self.root); H = self.leg + self.foot
+        self.sk = sk; top = cloth(color if kind != "ghost" else "#f1f4f8"); self.body = empty(parent=self.root); H = self.leg + self.foot
         # ---- உடல்
         tz = self.tor; gown = kind in ("ghost",); dress = self.fem and kind != "grandma" and not an
         if an: slathe([(0.0, -0.03), (w * 0.95, 0.03), (w * 1.12, tz * 0.35), (w * 0.8, tz * 0.8), (w * 0.4, tz + 0.02), (0, tz + 0.03)], sk, 48, parent=self.body).scale = (1, 0.86, 1); self._belly(belly, w, tz)
@@ -71,7 +71,7 @@ class Char:
             sc = cloth(color if kind == "woman" else "#e9e2d3"); slathe([(w * 0.92, tz * 0.4), (w * 1.02, 0), (w * 1.16, -self.leg * 0.45), (w * 1.32, -self.leg * 0.95), (w * 1.26, -self.leg * 0.95)], sc, 64, parent=self.body).scale = (1, 0.86, 1)
             pl = [(-w * 0.95, -0.02, tz * 0.10), (-w * 0.5, -w * 0.72, tz * 0.38), (w * 0.15, -w * 0.72, tz * 0.70), (w * 0.62, -w * 0.25, tz * 0.95), (w * 0.62, w * 0.55, tz * 0.8), (w * 0.35, w * 0.95, tz * 0.1), (w * 0.3, w * 1.1, -self.leg * 0.5)]; self._sash(pl, 0.085, sc, mat("zari", "#e2b13c", 0.35, 0.7))
         if kind == "grandpa" or (kind == "adult" and R.random() < 0.35):                         # வேட்டி
-            vs = cloth("#f4f1e8"); slathe([(w * 0.9, 0.05), (w * 1.0, -0.03), (w * 1.12, -self.leg * 0.5), (w * 1.18, -self.leg * 0.92), (w * 1.12, -self.leg * 0.92)], vs, 64, parent=self.body).scale = (1, 0.86, 1); z = -self.leg * 0.92; lathe([(w * 1.175, z), (w * 1.2, z), (w * 1.19, z + 0.03), (w * 1.165, z + 0.03)], mat("zari", "#e2b13c", 0.35, 0.7), 64, parent=self.body).scale = (1, 0.86, 1)
+            self.veshti = 1; vs = cloth("#f4f1e8"); slathe([(w * 0.9, 0.05), (w * 1.0, -0.03), (w * 1.12, -self.leg * 0.5), (w * 1.18, -self.leg * 0.92), (w * 1.12, -self.leg * 0.92)], vs, 64, parent=self.body).scale = (1, 0.86, 1); z = -self.leg * 0.92; lathe([(w * 1.175, z), (w * 1.2, z), (w * 1.19, z + 0.03), (w * 1.165, z + 0.03)], mat("zari", "#e2b13c", 0.35, 0.7), 64, parent=self.body).scale = (1, 0.86, 1)
         if gown:
             gm = cloth("#f1f4f8"); slathe([(0.05, tz + 0.02), (w * 0.85, tz * 0.85), (w * 0.95, tz * 0.4), (w * 1.2, -self.leg * 0.4), (w * 1.75, -self.leg * 1.1), (w * 1.6, -self.leg * 1.08)], gm, 64, parent=self.body).scale = (1, 0.8, 1)
         # ---- கை கால்
@@ -87,6 +87,7 @@ class Char:
                 for a in (-0.5, 0, 0.5): tube([(0, 0, -0.02), (0.07 * math.sin(a), -0.08 * math.cos(a), -0.04)], [0.013, 0.007], PT("#f0a028"), 10, parent=e)
             else: sdf_obj(s_union([s_ell((0, -0.035 * k, -0.018), (0.052 * k, 0.085 * k, 0.042)), s_ell((0, 0.02, 0.005), (0.048 * k, 0.05 * k, 0.05))], 0.03), 0.008, sh, parent=e)
             self.feet.append(e)
+        if kind in ("woman", "grandma") or getattr(self, "veshti", 0): [hide(o[0]) for l in self.legs for o in l.o]
         if kind == "ghost": [hide(o[0]) for l in self.legs for o in l.o]; [hide(f) for f in self.feet]
         # ---- தலை
         self.head = empty(parent=self.root); self._head(kind, species, sk, belly, R, color)
@@ -205,7 +206,7 @@ class Char:
             if kind == "adult": [sdf_obj(s_cap((s * 0.006, -h * 1.03, h * 0.58), (s * h * 0.30, -h * 0.98, h * 0.50), h * 0.06, h * 0.025), 0.006, m, parent=hd) for s in (-1, 1)]
         elif kind == "grandpa":
             f = s_cut(cap, s_ell((0, -h * 0.35, h * 1.45), (h * 1.25, h * 1.15, h * 0.95)), 0.03); f = s_cut(f, s_ell((0, -0.6 * h, h * 0.2), (h * 1.5, h * 1.0, h * 0.7)), 0.03); sdf_obj(f, 0.01, m, parent=hd); [sdf_obj(s_cap((s * 0.004, -h * 1.03, h * 0.58), (s * h * 0.40, -h * 0.93, h * 0.46), h * 0.075, h * 0.02), 0.006, m, parent=hd) for s in (-1, 1)]
-            for s in (-1, 1): lathe([(0.055, -0.003), (0.06, 0), (0.055, 0.003)], mat("specs", "#22242a", 0.3), 36, (s * h * 0.37, -h * 1.14, h * 0.96), X90_, parent=hd)
+            for s in (-1, 1): lathe([(0.055, -0.003), (0.06, 0), (0.055, 0.003), (0.055, -0.003)], mat("specs", "#22242a", 0.3), 36, (s * h * 0.37, -h * 1.14, h * 0.96), X90_, parent=hd)
         else:
             f = s_cut(cap, cut(0.66), 0.02); f = s_cut(f, s_ell((0, -h * 0.35, h * -0.05), (h * 1.4, h * 1.1, h * 0.72)), 0.04)
             f = s_cut(f, s_cap((0, -h * 0.9, h * 2.20), (0, h * 0.3, h * 2.24), h * 0.05), 0.03); P_ = [f]

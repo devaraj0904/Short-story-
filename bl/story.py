@@ -77,7 +77,7 @@ def env_forest(night=False):
 
 
 def env_road(sp):
-    world_grad((0.03, 0.045, 0.10), (0.004, 0.008, 0.03), 1.0, stars=True); moon(6, 80, 34, 3.4); moonlight(0.9); field(mat("nground", "#3f4a30", .95, bump=1.5, bscale=7, vary=.4), R=70)
+    world_grad((0.03, 0.045, 0.10), (0.004, 0.008, 0.03), 1.0, stars=True); moon(6, 80, 34, 3.4); moonlight(0.9); field(mat("nground", "#3f4a30", .95, bump=1.5, bscale=7, vary=.4), R=70).location.z = -0.07
     box((5.0, 80, 0.06), (0, 34, 0.0), mat("tar", (0.10, 0.105, 0.115), 0.32, bump=.5, bscale=60, rvary=.26, vscale=.7, coat=.25), 0)
     for k in range(20): box((0.12, 1.5, 0.004), (0, -1 + 3.4 * k, .033), mat("wline", "#e9e6da", .6), 0)
     [box((0.1, 80, 0.004), (s * 2.3, 34, .033), mat("wline", "#e9e6da", .6), 0) for s in (-1, 1)]; R = random.Random(5); [tree((R.choice((-1, 1)) * R.uniform(4, 11), 3 + k * 2.0, 0), R.uniform(4, 6.5), k, col="#2c5a34") for k in range(20)]; grass(900, lambda R: (R.choice((-1, 1)) * R.uniform(2.7, 5), R.uniform(-1, 14)), 1.3); L = []
@@ -91,7 +91,7 @@ def env_road(sp):
 
 
 def env_bedroom():
-    world_grad((0.02, 0.03, 0.07), (0.01, 0.015, 0.05), 1.0, stars=True); wl = mat("bwall", "#8fb0c9", .85, bump=.1, vary=.05); box((7, 7, .1), (0, 1.4, -.05), mat("bfloor", "#a8703f", .4, bump=.2, bscale=5, stretch=(1, 9, 1), vary=.35, vscale=3, coat=.2), 0)
+    world_grad((0.02, 0.03, 0.07), (0.01, 0.015, 0.05), 1.0, stars=True); wl = mat("bwall", "#8fb0c9", .85, bump=.1, vary=.05); box((7, 14, .1), (0, -2.1, -.05), mat("bfloor", "#a8703f", .4, bump=.2, bscale=5, stretch=(1, 9, 1), vary=.35, vscale=3, coat=.2), 0)
     box((2.1, .1, 3.2), (-2.45, 3.4, 1.6), wl, 0); box((3.5, .1, 3.2), (1.75, 3.4, 1.6), wl, 0); box((1.4, .1, 1.0), (-.7, 3.4, .5), wl, 0); box((1.4, .1, .75), (-.7, 3.4, 2.83), wl, 0); [box((.1, 7, 3.2), (s * 3.2, 1.4, 1.6), wl, 0) for s in (-1, 1)]; fr = WHITEP()
     [box((.07, .14, 1.5), (-.7 + x, 3.36, 1.72), fr, .01) for x in (-.7, 0, .7)]; [box((1.5, .14, .07), (-.7, 3.36, z), fr, .01) for z in (1.0, 1.72, 2.45)]; [box((.32, .06, 1.75), (-.7 + s * .88, 3.28, 1.7), mat("curt", "#e2574c", .9, sheen=.4, bump=.6, bscale=5, stretch=(6, 1, .2)), .03) for s in (-1, 1)]; moon(-6, 40, 14, 2.0); area((-1.5, 6.5, 3.4), (-.2, .8, .3), 1.5, 260, MOON)
     b = WD("#7a4522"); box((1.5, 2.0, .3), (1.75, 2.1, .25), b, .03); box((1.5, .1, 1.0), (1.75, 3.15, .5), b, .05); box((1.42, 1.9, .22), (1.75, 2.1, .48), cloth_("#f4f1ea"), .08, 5); box((1.5, 1.25, .16), (1.75, 1.75, .58), cloth_("#3f7fd0"), .07, 5); box((.7, .4, .2), (1.75, 2.8, .68), cloth_("#ffffff"), .09, 6)
@@ -147,13 +147,13 @@ def build(sp, kids=True, seed=0, dur=7.0, levels=None):
                 if abs(p_["y"][e] - q["y"][e]) < 1.0:
                     need = .62 * (p_["s"][e] + q["s"][e]) / 2; d = need - (q["x"][e] - p_["x"][e])
                     if d > 0: p_["x"][e] -= d / 2; q["x"][e] += d / 2
-    cx = [np.mean([min(max(q["x"][e], -1.4), 1.4) for q in near]) if near else 0 for e in (0, 1)]; wd = max([max(abs(q["x"][e] - cx[e]) + .36 * q["s"][e] for q in near) for e in (0, 1)] or [.6]); wd = min(wd, 1.25); top = max([q["c"].H * max(q["s"]) for q in near] or [1.2]); top = min(top, 2.2); ym = np.mean([q["y"][1] for q in near]) if near else 0
-    fov = 34; hv = math.tan(math.radians(fov / 2)); D = max(top / 0.60 / (2 * hv), wd * 2.12 / (2 * hv * 9 / 16)); cs = sp.get("camera") or {}; mv = cs.get("move", "push"); am = min(max(f(cs, "amount", 1), .3), 2.0); sh = min(max(f(cs, "shake", 0), 0), 1); hgt = min(max(f(cs, "height", 1.2), .5), 1.9); cam = Cam(fov, 2.8 if not night else 2.4)
+    cx = [np.mean([min(max(q["x"][e], -1.4), 1.4) for q in near]) if near else 0 for e in (0, 1)]; wd = max([max(abs(q["x"][e] - cx[e]) + .36 * q["s"][e] for q in near) for e in (0, 1)] or [.6]); wd = min(wd, 1.05); top = max([q["c"].H * max(q["s"]) for q in near] or [1.2]); top = min(top, 2.2); ym = np.mean([q["y"][1] for q in near]) if near else 0
+    fov = 34; hv = math.tan(math.radians(fov / 2)); D = max(top / 0.60 / (2 * hv), wd * 2.0 / (2 * hv * 9 / 16)); cs = sp.get("camera") or {}; mv = cs.get("move", "push"); am = min(max(f(cs, "amount", 1), .3), 2.0); sh = min(max(f(cs, "shake", 0), 0), 1); hgt = min(max(f(cs, "height", 1.2), .5), 1.9); cam = Cam(fov, 2.8 if not night else 2.4)
     if room: D = min(D, 4.6)
     span = 2 * hv * D; tz = top - span * 0.40; tz = max(tz, .12); yn = min([min(q["y"]) for q in near] or [0])                              # தலை மேலிருந்து ~10%; கீழே எழுத்துக்கு இடம்
     C = lambda e: (cx[0] * (1 - e) + cx[1] * e)
     if night:
-        k = 1.0 if kids else .62; area((-2.2, yn - 2.6, 3.0), (0, yn, .8), 1.4, 95 * k * (1.3 if room else 1), (1, .80, .58)); area((2.4, yn + 1.8, 2.8), (0, yn, .9), 1.2, 170 * k, MOON); area((-2.4, yn + 1.6, 2.4), (0, yn, .9), .9, 70 * k, MOON)
+        k = 1.0 if kids else .62; area((-2.2, yn - 2.6, 3.0), (0, yn, .8), 1.4, 120 * k * (1.3 if room else 1), (1, .80, .58)); area((2.4, yn + 1.8, 2.8), (0, yn, .9), 1.2, 170 * k, MOON); area((-2.4, yn + 1.6, 2.4), (0, yn, .9), .9, 70 * k, MOON)
     else: area((-2.6, yn - 3.0, 2.6), (0, yn, .8), 2.2, 85, (1, .95, .88))
     LT = [float(x) for x in sp.get("lightning") or [] if isinstance(x, (int, float))]; bolt = sun((0.3, .8, -.8), 0, (.75, .85, 1), 1) if LT else None; rn = drops(260, ((-2, 2), (yn - 1.5, yn + 5), 4.5), L=.16) if sp.get("rain") else None
     for l in (sp.get("lights") or [])[:3]:

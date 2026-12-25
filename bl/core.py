@@ -203,6 +203,9 @@ def tube(pts, r, m=None, n=12, parent=None, cap=True, closed=False):
     """புள்ளிகள் வழியே குழாய் (r எண் அல்லது list)"""
     P = np.array(pts, float); K = len(P)
     R = np.full(K, r) if np.isscalar(r) else np.array(r, float)
+    if 4 <= K < 8:                                                 # சில புள்ளிகள் மட்டும்: மென்மையான வளைவாக்கு
+        from scipy.interpolate import CubicSpline
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) + 1e-6)]; q = np.linspace(0, d[-1], 28); R = np.interp(q, d, R); P = CubicSpline(d, P)(q); K = 28
     T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9
     up = np.array([0, 0, 1.0]) if abs(T[0][2]) < 0.9 else np.array([1.0, 0, 0])
     v, f = [], []
