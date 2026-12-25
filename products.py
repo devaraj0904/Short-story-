@@ -16,7 +16,7 @@ PRODUCTS = {
     "chocolate": ("சாக்லேட்", "Chocolate bar", [
         ("hero", dict(items=[CH, CH], bg="#8a3b1c"), "hook: this chocolate bar began as bitter beans inside a fruit"),
         ("raw", dict(grain="beans", color="#5a3018", finish="wood"), "cocoa beans come from cacao pods, are fermented for about a week and sun-dried"),
-        ("tunnel", dict(mode="heat", item_in=dict(shape="ball", r=0.12, color="#9a6b45", finish="wood"), item_out=dict(shape="ball", r=0.12, color="#3f2010", finish="wood")), "the beans are roasted; roasting creates the chocolate smell"),
+        ("tunnel", dict(mode="heat", item_in=dict(shape="beans", color="#9a6b45", finish="wood"), item_out=dict(shape="beans", color="#3f2010", finish="wood")), "the beans are roasted; roasting creates the chocolate smell"),
         ("roll", dict(color="#3a1c0c", finish="chocolate"), "shells are removed, the nibs are ground between rollers into a smooth cocoa paste"),
         ("melt", dict(color="#4a2411"), "sugar and milk powder are added and the paste is stirred for hours (conching) until silky"),
         ("pour", dict(color="#4a2411", item=CH), "the tempered liquid chocolate is poured into moulds, which are shaken to remove air bubbles"),

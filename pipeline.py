@@ -105,12 +105,12 @@ def _lines(d, text, f, w):
 def caption(ta, en, kids):
     """(png RGBA) - ஒரு சின்ன வாக்கியத் துண்டு: தமிழ் பெருசு, ஆங்கிலம் கீழே சின்னதா"""
     from PIL import Image, ImageDraw
-    im = Image.new("RGBA", (OW, 470)); d = ImageDraw.Draw(im); s = 66
+    im = Image.new("RGBA", (OW, 520)); d = ImageDraw.Draw(im); s = 66
     while True:
         f = _font("ta", s); L = _lines(d, ta, f, 900)
         if len(L) <= 2 or s < 44: break
         s -= 4
-    g = _font("en", 36); E = _lines(d, en, g, 880)[:2] if en else []; lh = int(s * 1.42); h = len(L) * lh + len(E) * 48 + 34; W = max([d.textlength(x, font=f) for x in L] + [d.textlength(x, font=g) for x in E]) + 70
+    g = _font("en", 34); E = _lines(d, en, g, 900)[:3] if en else []; lh = int(s * 1.42); h = len(L) * lh + len(E) * 48 + 34; W = max([d.textlength(x, font=f) for x in L] + [d.textlength(x, font=g) for x in E]) + 70
     d.rounded_rectangle([(OW - W) / 2, 0, (OW + W) / 2, h], 30, fill=(10, 12, 20, 165)); y = 12
     for x in L: d.text((OW / 2, y), x, font=f, fill=(255, 255, 255) if not kids else (255, 246, 214), anchor="ma", stroke_width=3, stroke_fill=(0, 0, 0)); y += lh
     for x in E: d.text((OW / 2, y + 4), x, font=g, fill=(255, 214, 92), anchor="ma"); y += 48
