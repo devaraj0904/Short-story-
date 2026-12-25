@@ -26,7 +26,7 @@ def llm(cfg, prompt, temp=0.9, tries=5, check=None):
     if not ch: raise RuntimeError("LLM key இல்ல (GEMINI_API_KEY)")
     for k in range(tries):
         try:
-            r = _extract_json(_call_one(cfg, ch[k % len(ch)], prompt, temp))
+            r = _extract_json(_call_one(cfg, storygen.order(ch, k), prompt, temp))
             if check: check(r)
             return r
         except Exception as e:  # noqa
@@ -117,6 +117,25 @@ def fiction(cfg, chkey, ch, kind, hist, length):
     st["dna"] = seed; return st
 
 
+EDIT = """You are a native Tamil speaker from Tamil Nadu, a radio storyteller and strict editor. Below are the lines of a short video (Tamil + English meaning).
+Rewrite EVERY Tamil line so that it sounds exactly like a person in Tamil Nadu talking to a friend (spoken Tamil: வந்துச்சு, பண்ணாங்க, இருக்கு, சொல்றேன்; never வந்தது, செய்தனர், உள்ளது, என்று கணிக்கலாம்).
+Check each line: is every word a real Tamil word or a very common English word people really say? Is the grammar right? Does the sentence make sense on its own and follow from the previous one? Is the comparison sensible? Fix or replace anything strange, translated-sounding, unclear or unfunny.
+Keep the facts, the meaning, the speaker and the length (at most 20 words a line). Do not add new facts. Numbers as Tamil words. Also fix the titles: a natural, catchy Tamil title of at most 40 characters.
+Return ONLY JSON: {"title_ta":"...","title_en":"...","lines":[{"i":0,"ta":"...","en":"matching English"}]} with exactly <<N>> lines in the same order.
+"""
+
+
+def polish(cfg, st):
+    """தமிழை இன்னொரு முறை தனியா திருத்துறது"""
+    L = [l for s in st["scenes"] for l in s["lines"]]; src = {"title_ta": st["title_ta"], "title_en": st["title_en"], "about": st.get("logline_en", ""), "lines": [{"i": i, "who": l["who"], "ta": l["ta"], "en": l["en"]} for i, l in enumerate(L)]}
+
+    def ok(r): assert len(r["lines"]) == len(L) and all(x["ta"].strip() and x["en"].strip() for x in r["lines"]) and r["title_ta"], "திருத்தம் முழுசா வரல"
+    try: r = llm(cfg, storygen.fill(EDIT, N=len(L)) + json.dumps(src, ensure_ascii=False), 0.4, 4, ok)
+    except Exception as e: print("  திருத்த முடியல:", e); return st  # noqa
+    for l, x in zip(L, r["lines"]): l["ta"], l["en"] = x["ta"], x["en"]
+    st["title_ta"], st["title_en"] = r["title_ta"], r["title_en"]; return storygen._norm_lines(st)
+
+
 def make(cfg, chkey, ch, kind, hist, length=60, avoid=()):
     st = facts_video(cfg, kind, ch["audience"], hist, avoid) if kind in FACT else fiction(cfg, chkey, ch, kind, hist, length)
-    st["format"] = kind; return st
+    st = polish(cfg, st); st["format"] = kind; return st

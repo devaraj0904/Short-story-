@@ -50,6 +50,7 @@ def plan(a):
                         print("  ஒரே மாதிரி தலைப்பு இருக்கு -> மாத்துறேன்", same[:3]); r = formats.llm(cfg, f"Write a new title for this Tamil video, clearly different from {same[:5]}. Story: {st.get('logline_en', '')}. Return ONLY JSON {{\"title_ta\":\"max 45 chars\",\"title_en\":\"...\"}}"); st.update(title_ta=r["title_ta"], title_en=r["title_en"])
                 v = len(out); d = f"work/v{v}"; os.makedirs(d, exist_ok=True); f0 = 0
                 print(f"[{key}/{kind}] {st['title_ta']} / {st['title_en']}")
+                for i, sc in enumerate(st["scenes"]): print(f"  {i + 1}. " + " | ".join(f"{l['who']}: {l['ta']}" for l in sc["lines"]))
                 for again in (0, 1):                                               # நடுவுல குரல் மாறினா முழு வீடியோவும் ஒரே குரலில் மறுபடி
                     if again: voice._gem_off = True; print("  இயல்பான குரலின் இன்றைய அளவு முடிஞ்சது -> முழு வீடியோவும் ஒரே குரலில்")
                     f0 = 0; voice.LOG.clear()
@@ -109,7 +110,7 @@ def caption(ta, en, kids):
         f = _font("ta", s); L = _lines(d, ta, f, 900)
         if len(L) <= 2 or s < 44: break
         s -= 4
-    g = _font("en", 36); E = _lines(d, en, g, 880)[:3] if en else []; lh = int(s * 1.42); h = len(L) * lh + len(E) * 48 + 34; W = max([d.textlength(x, font=f) for x in L] + [d.textlength(x, font=g) for x in E]) + 70
+    g = _font("en", 36); E = _lines(d, en, g, 880)[:2] if en else []; lh = int(s * 1.42); h = len(L) * lh + len(E) * 48 + 34; W = max([d.textlength(x, font=f) for x in L] + [d.textlength(x, font=g) for x in E]) + 70
     d.rounded_rectangle([(OW - W) / 2, 0, (OW + W) / 2, h], 30, fill=(10, 12, 20, 165)); y = 12
     for x in L: d.text((OW / 2, y), x, font=f, fill=(255, 255, 255) if not kids else (255, 246, 214), anchor="ma", stroke_width=3, stroke_fill=(0, 0, 0)); y += lh
     for x in E: d.text((OW / 2, y + 4), x, font=g, fill=(255, 214, 92), anchor="ma"); y += 48
@@ -130,13 +131,18 @@ def phrases(sc):
     """[(start, end, ta, en)]: வரிகளை 3-6 சொல் துண்டுகளா"""
     out = []
     for l in sc["seg"]:
-        src = sc["lines"][l["i"]]; w = (src.get("ta") or "").split(); en = (src.get("en") or "").split(); G, c = [], []
+        src = sc["lines"][l["i"]]; w = (src.get("ta") or "").split(); en = [x for x in re.split(r"(?<=[.!?])\s+", (src.get("en") or "").strip()) if x]; G, c = [], []
         for t in w:
             c.append(t)
             if (len(c) >= 3 and t[-1:] in ".,!?;…") or sum(map(len, c)) > 30 or len(c) >= 6: G.append(c); c = []
         if c: (G.append(c) if len(c) > 1 or not G else G[-1].extend(c))
         tot = sum(len(" ".join(g)) for g in G) or 1; t0, k = l["s"], 0
-        for g in G: L = len(" ".join(g)); t1 = t0 + (l["e"] - l["s"]) * L / tot; e0, e1 = round(len(en) * k / tot), round(len(en) * (k + L) / tot); out.append((t0, t1, " ".join(g), " ".join(en[e0:e1]))); t0 = t1; k += L
+        for g in G:
+            L = len(" ".join(g)); t1 = t0 + (l["e"] - l["s"]) * L / tot; mid = (k + L / 2) / tot * sum(map(len, en)); pick, acc = "", 0
+            for x in en:
+                pick = x; acc += len(x)
+                if mid <= acc: break
+            out.append((t0, t1, " ".join(g), pick)); t0 = t1; k += L
     return out
 
 
@@ -160,7 +166,7 @@ def compose(a):
             im = cv2.imread(f"{fr}/{sc['f0'] + f:05d}.jpg"); im = last if im is None else im; last = im; g = cv2.resize(im, (OW, OH), interpolation=cv2.INTER_LANCZOS4); g = cv2.cvtColor(cv2.addWeighted(g, 1.35, cv2.GaussianBlur(g, (0, 0), 1.6), -.35, 0), cv2.COLOR_BGR2RGB); ts = f / FPS
             if i and f < 4: g = cv2.convertScaleAbs(g, alpha=1, beta=(4 - f) * 11)
             put(g, bad, 40, 70)
-            if lab is not None: put(g, lab, (OW - lab.shape[1]) // 2, 190, min(1, ts / .25))
+            if lab is not None: put(g, lab, (OW - lab.shape[1]) // 2, 128, min(1, ts / .25))
             for s, e, c in P:
                 if s <= ts < e + .06: y = 1290 + int(16 * max(0, 1 - (ts - s) / .12)); put(g, c, 0, y, min(1, .4 + (ts - s) / .12)); break
             en.stdin.write(g.tobytes())

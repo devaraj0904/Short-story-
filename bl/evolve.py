@@ -291,7 +291,7 @@ def shot_stage(p):
     for o in new: o.parent = tn
     R = 1.08 if big else 0.62; w = mat("ped", (0.92, 0.92, 0.94), 0.25, coat=0.4); cyl(R, 0.15, (0, 0, 0.075), w, 0.02, 128); lathe([(R + 0.012, 0.03), (R + 0.02, 0.03), (R + 0.02, 0.06), (R + 0.012, 0.06)], glow("pedg", p.get("accent", "#ffd36a"), 5), 128)
     k = 0.10 if dark else 1.0; area((-2.4, -2.6, 3.2), (0, 0, 0.5), 1.8, 260 * k, (1, 0.97, 0.92)); area((2.9, -1.2, 1.9), (0, 0, 0.5), 1.2, 110 * k, (1, 0.86, 0.7)); area((0, 2.6, 3.0), (0, 0, 0.5), 2.0, 210 * k, (0.8, 0.9, 1))
-    cam = Cam(30, 3.2); d = 7.4 if big else 3.5 * max(1.0, H / 1.0); zc = 0.15 + H * 0.36; a0 = p.get("angle", 0.55); cm = cam_move(cam, ((0.9, -d * 1.08, 1.5 if big else 1.15), (0, 0, zc)), ((-0.4, -d * 0.86, 1.05 if big else 0.8), (0, 0, zc)), (0, -0.3, zc)); base = {o: o.location.z for o in new}
+    cam = Cam(30, 3.2); d = 7.4 if big else 3.5 * max(1.0, H / 1.0); zc = 0.15 + H * 0.24; a0 = p.get("angle", 0.55); cm = cam_move(cam, ((0.9, -d * 1.08, 1.5 if big else 1.15), (0, 0, zc)), ((-0.4, -d * 0.86, 1.05 if big else 0.8), (0, 0, zc)), (0, -0.3, zc)); base = {o: o.location.z for o in new}
     def up(t, ts):
         tn.rotation_euler.z = (a0 + 0.35 * ts * (0.55 if big else 0)) if big else a0 * math.sin(ts * 0.6)
         if p["model"] == "flying": tn.location.z = 0.15 + 0.22 * ease(seg(t, 0.05, 0.4)) + 0.04 * math.sin(ts * 1.7)

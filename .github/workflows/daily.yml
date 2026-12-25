@@ -7,10 +7,11 @@ on:
       channel: { description: "kids / blackstory (காலியா விட்டா இரண்டும்)", default: "" }
       format: { description: "moral / comedy / making / evolve / nature / ghost (காலியா விட்டா இன்றைய வகை)", default: "" }
       count: { description: "எத்தனை (0 = வழக்கம்)", default: "0" }
+      plan_only: { description: "வசனம் மட்டும் (சோதனை)", type: boolean, default: false }
       upload: { description: "YouTube-ல ஏத்தணுமா", type: boolean, default: true }
 permissions:
   contents: write
-concurrency: { group: shorts, cancel-in-progress: false }
+concurrency: { group: "shorts-${{ inputs.plan_only }}", cancel-in-progress: false }
 env:
   LIBS: libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 libegl1
 jobs:
@@ -38,12 +39,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: work, path: work, retention-days: 3 }
       - name: history சேமி (மீண்டும் வராம இருக்க)
+        if: ${{ !inputs.plan_only }}
         run: |
           git config user.name bot && git config user.email bot@users.noreply.github.com
           git add state/history.json && git commit -qm "history" || true
           git pull -q --rebase && git push -q
   render:
     needs: plan
+    if: ${{ !inputs.plan_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -65,7 +68,7 @@ jobs:
         with: { name: "fr-${{ matrix.v }}-${{ matrix.s }}", path: frames, retention-days: 1, compression-level: 0 }
   compose:
     needs: [plan, render]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !inputs.plan_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

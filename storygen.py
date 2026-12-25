@@ -177,6 +177,11 @@ OPENAI_STYLE = {
 }
 
 
+def order(chain, k):
+    """Gemini-தான் நல்ல தமிழ்: முதல் 3 முயற்சி அதுக்கே; பிறகு மத்தவை"""
+    return chain[0] if k < 3 else chain[k % len(chain)]
+
+
 def available_providers(cfg):
     keys = {"anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY",
             "openrouter": "OPENROUTER_API_KEY", "nvidia": "NVIDIA_API_KEY"}
@@ -195,7 +200,7 @@ def _call_one(cfg, prov, prompt, temp):
         r = None
         for m in [cfg["llm"]["gemini_model"]] + list(cfg["llm"].get("gemini_backup", [])):
             r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                              headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=180,
+                              headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=300,
                               json={"contents": [{"parts": [{"text": prompt}]}],
                                     "generationConfig": {"responseMimeType": "application/json", "temperature": temp}})
             if r.status_code not in (404, 429, 500, 503):
@@ -304,7 +309,7 @@ def generate(cfg, channel_key, ch, history, only_provider=None, length=None):
     for attempt in range(6):
         dna, _ = make_dna(ch)
         seed = _load_seed() if ch["audience"] != "kids" else "kids"
-        prov = chain[attempt % len(chain)]
+        prov = order(chain, attempt)
         temp = 1.0 + 0.1 * (attempt // len(chain))
         try:
             if n > 10:
