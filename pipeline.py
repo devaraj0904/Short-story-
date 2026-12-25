@@ -168,7 +168,7 @@ def compose(a):
             put(g, bad, 40, 70)
             if lab is not None: put(g, lab, (OW - lab.shape[1]) // 2, 128, min(1, ts / .25))
             for s, e, c in P:
-                if s <= ts < e + .06: y = 1290 + int(16 * max(0, 1 - (ts - s) / .12)); put(g, c, 0, y, min(1, .4 + (ts - s) / .12)); break
+                if s <= ts < e + .06: y = 1325 + int(16 * max(0, 1 - (ts - s) / .12)); put(g, c, 0, y, min(1, .4 + (ts - s) / .12)); break
             en.stdin.write(g.tobytes())
     en.stdin.close()
     if en.wait(): raise SystemExit("ffmpeg தோல்வி")

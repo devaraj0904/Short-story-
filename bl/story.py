@@ -171,6 +171,7 @@ def build(sp, kids=True, seed=0, dur=7.0, levels=None):
             if going and ps not in ("run", "scared", "cheer") and not q["veh"]: ps = "run" if dist / max(dur * (q["en"] - q["st"]), .5) > 1.0 else "walk"
             elif not going and ps in ("walk", "run") and dist > .12: ps = "idle"
             face = math.atan2(dx, -dy) if going and dist > .12 else {"left": -.75, "right": .75, "away": math.pi, "toward": 0.0}.get(a.get("facing"), 0.0)
+            if abs(face) < 2.0: face = max(-1.05, min(1.05, face))                              # முகம் எப்பவும் தெரியணும்
             if not going and a.get("facing") in (None, "toward", "left", "right") and len(near) > 1 and q in near: ox = np.mean([n["x"][1] for n in near if n is not q]) - x; face = max(-.6, min(.6, ox * .55)) if abs(face) < .8 else face
             if q["veh"]: face = 0.0 if dist < .1 or abs(dy) > abs(dx) else (math.pi / 2 if dx > 0 else -math.pi / 2)
             if mo == "hop": z = .12 * abs(math.sin(ts * 6))
