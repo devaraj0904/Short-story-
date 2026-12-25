@@ -169,12 +169,20 @@ def lathe(profile, m=None, n=64, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, shar
         for k in range(n):
             a, b = i * n + k, i * n + (k + 1) % n
             f.append((a, b, b + n, a + n))
-    if P[0][0] > 1e-5: f.append(tuple(range(n - 1, -1, -1)))
-    if P[-1][0] > 1e-5: f.append(tuple((len(P) - 1) * n + k for k in range(n)))
+    ring = abs(P[0][0] - P[-1][0]) + abs(P[0][1] - P[-1][1]) < 1e-3          # மூடிய வளையம்: மூடி வேண்டாம்
+    if P[0][0] > 1e-5 and not ring: f.append(tuple(range(n - 1, -1, -1)))
+    if P[-1][0] > 1e-5 and not ring: f.append(tuple((len(P) - 1) * n + k for k in range(n)))
     o = obj("lathe", v, f, m, parent=parent)
     o.data.set_sharp_from_angle(angle=math.radians(sharp))
     o.location = loc; o.rotation_euler = rot
     return o
+
+
+def slathe(profile, m=None, n=64, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, K=60):
+    """வளைவான lathe: புள்ளிகள் வழியே மென்மையான கோடு"""
+    from scipy.interpolate import CubicSpline
+    P = np.array(profile, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) ** 0.5)]; Q = CubicSpline(d, P)(np.linspace(0, d[-1], K)); Q[:, 0] = np.maximum(Q[:, 0], 0)
+    return lathe([tuple(q) for q in Q], m, n, loc, rot, parent, sharp=60)
 
 
 def cyl(r, h, loc=(0, 0, 0), m=None, bevel=0.006, n=48, rot=(0, 0, 0), parent=None):
@@ -309,7 +317,7 @@ def area(loc, target, size, power, color=(1, 1, 1), size_y=None, spread=None):
 
 def point(loc, power, color=(1, 1, 1), r=0.1, parent=None):
     l = bpy.data.lights.new("p", "POINT"); l.energy = power; l.color = color[:3]; l.shadow_soft_size = r
-    o = bpy.data.objects.new("p", l); bpy.context.scene.collection.objects.link(o); o.location = loc
+    o = bpy.data.objects.new("p", l); bpy.context.scene.collection.objects.link(o); o.location = loc; o.visible_camera = False
     if parent: o.parent = parent
     return o
 

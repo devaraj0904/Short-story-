@@ -95,7 +95,7 @@ def m_modern(c="#c3121b", ev=False):
     body([(-0.95, 0.5, 0.2, 0.36), (-0.85, 0.70, 0.14, 0.44), (-0.4, 0.78, 0.12, 0.54), (0.3, 0.78, 0.12, 0.60), (0.8, 0.74, 0.14, 0.60), (0.93, 0.6, 0.22, 0.54)], P(c), p=3.4)
     body([(-0.52, 0.52, 0.46, 0.52), (-0.1, 0.66, 0.48, 0.80), (0.25, 0.67, 0.5, 0.85), (0.6, 0.62, 0.5, 0.74), (0.88, 0.5, 0.5, 0.58)], G(), p=2.8)
     for s in (-1, 1):
-        for y in (-0.56, 0.56): cyl(0.235, 0.18, (s * 0.32, y, 0.22), BLK(), rot=Y90); wheel(0.21, 0.14, (s * 0.345, y, 0.21), "alloy")
+        for y in (-0.56, 0.56): cyl(0.232, 0.14, (s * 0.32, y, 0.235), BLK(), rot=Y90); wheel(0.21, 0.14, (s * 0.345, y, 0.21), "alloy")
         box((0.17, 0.02, 0.022), (s * 0.23, -0.905, 0.385), glow("led", "#eaf6ff", 12), 0.006, rot=(0, 0, s * 0.32)); box((0.09, 0.06, 0.05), (s * 0.41, -0.24, 0.56), P(c), 0.02)
     box((0.55, 0.02, 0.018), (0, 0.925, 0.50), glow("tail2", "#ff2418", 8), 0.005)
     if not ev: box((0.4, 0.02, 0.09), (0, -0.955, 0.25), BLK(), 0.01)
@@ -119,7 +119,7 @@ SPIN = []; FLICK = []
 
 
 def flame(loc, k=1.0):
-    o = lathe([(0.001, 0), (0.03, 0.03), (0.036, 0.065), (0.022, 0.12), (0.001, 0.19)], glow("fire", "#ff8a24", 22), 20, loc); o.scale = (k,) * 3; i = lathe([(0.001, 0.0), (0.016, 0.025), (0.001, 0.09)], glow("fire2", "#ffe39a", 60), 16, (loc[0], loc[1] - 0.012 * k, loc[2])); i.scale = (k,) * 3
+    o = slathe([(0.001, 0), (0.03, 0.03), (0.036, 0.065), (0.022, 0.12), (0.001, 0.19)], glow("fire", "#ff7a14", 7), 24, loc, K=24); o.scale = (k,) * 3; i = slathe([(0.001, 0.0), (0.02, 0.03), (0.001, 0.10)], glow("fire2", "#ffd070", 25), 16, (loc[0], loc[1] - 0.022 * k, loc[2]), K=20); i.scale = (k,) * 3
     p = point((loc[0], loc[1] - 0.1, loc[2] + 0.12 * k), 22 * k, (1, 0.55, 0.2), 0.05); FLICK.append((o, i, p, k))
 
 
@@ -129,17 +129,17 @@ def m_torch():
 
 
 def m_oillamp():
-    b = mat("brass", "#c99a3a", 0.18, 1); lathe([(0.2, 0), (0.2, 0.02), (0.06, 0.07), (0.035, 0.12), (0.05, 0.2), (0.03, 0.28), (0.045, 0.36), (0.03, 0.44), (0.05, 0.5), (0.17, 0.55), (0.185, 0.6), (0.16, 0.6), (0.03, 0.56), (0.03, 0.66), (0.012, 0.7), (0.03, 0.75), (0.001, 0.84)], b, 64)
+    b = mat("brass", "#c99a3a", 0.18, 1); slathe([(0.2, 0), (0.2, 0.02), (0.06, 0.07), (0.035, 0.12), (0.05, 0.2), (0.03, 0.28), (0.045, 0.36), (0.03, 0.44), (0.05, 0.5), (0.17, 0.55), (0.185, 0.6), (0.16, 0.6), (0.03, 0.56), (0.03, 0.66), (0.012, 0.7), (0.03, 0.75), (0.001, 0.84)], b, 64, K=140)
     for k in range(5): a = TAU * k / 5 - math.pi / 2; flame((0.172 * math.cos(a), 0.172 * math.sin(a), 0.60), 0.5)
 
 
 def m_bulb():
-    lathe([(0.0, 0.92), (0.10, 0.90), (0.175, 0.80), (0.19, 0.68), (0.15, 0.54), (0.085, 0.42), (0.075, 0.36)], mat("bulbg", "#fff4dc", 0.02, trans=1.0, ior=1.12), 64); lathe([(0.0, 0.14), (0.03, 0.15), (0.05, 0.18)] + [(0.078 + 0.006 * (k % 2), 0.19 + k * 0.016) for k in range(12)], mat("brass", "#c99a3a", 0.2, 1), 48); cyl(0.2, 0.1, (0, 0, 0.05), BLK(), 0.02)
-    tube([(0.07 * math.sin(k * 0.9) * 0.7, 0.03 * math.cos(k * 0.9), 0.62 + 0.10 * math.sin(math.pi * k / 40) + (k % 2) * 0.03) for k in range(-10, 11)], 0.004, glow("fil", "#ffb14a", 220), 8); tube([(-0.02, 0, 0.36), (-0.05, 0, 0.62)], 0.004, DARK()); tube([(0.02, 0, 0.36), (0.05, 0, 0.62)], 0.004, DARK()); point((0, 0, 0.66), 26, (1, 0.7, 0.35), 0.06)
+    slathe([(0.0, 0.92), (0.10, 0.90), (0.175, 0.80), (0.19, 0.68), (0.15, 0.54), (0.085, 0.42), (0.075, 0.36)], mat("bulbg", "#fff4dc", 0.02, trans=1.0, ior=1.12), 64); lathe([(0.0, 0.14), (0.03, 0.15), (0.05, 0.18)] + [(0.078 + 0.006 * (k % 2), 0.19 + k * 0.016) for k in range(12)], mat("brass", "#c99a3a", 0.2, 1), 48); cyl(0.2, 0.1, (0, 0, 0.05), BLK(), 0.02)
+    tube([(0.0055 * k + 0.012 * math.sin(k * 1.9), 0.03 * math.cos(k * 0.9), 0.62 + 0.05 * math.cos(math.pi * k / 20)) for k in range(-10, 11)], 0.0035, glow("fil", "#ffb14a", 40), 8); tube([(-0.02, 0, 0.36), (-0.05, 0, 0.62)], 0.004, DARK()); tube([(0.02, 0, 0.36), (0.05, 0, 0.62)], 0.004, DARK()); point((0, 0, 0.66), 26, (1, 0.7, 0.35), 0.06)
 
 
 def m_led():
-    lathe([(0.0, 0.85), (0.12, 0.83), (0.19, 0.74), (0.2, 0.62), (0.15, 0.52)], glow("ledb", "#f4fbff", 5), 64); lathe([(0.15, 0.52), (0.13, 0.42), (0.085, 0.3), (0.08, 0.16), (0.0, 0.12)][::-1], WHITEP(), 64); cyl(0.2, 0.12, (0, 0, 0.06), P("#19a463"), 0.02); point((0, -0.3, 0.7), 20, (0.85, 0.94, 1), 0.2)
+    slathe([(0.0, 0.85), (0.12, 0.83), (0.19, 0.74), (0.2, 0.62), (0.15, 0.52)], glow("ledb", "#f4fbff", 5), 64); lathe([(0.15, 0.52), (0.13, 0.42), (0.085, 0.3), (0.08, 0.16), (0.0, 0.12)][::-1], WHITEP(), 64); cyl(0.2, 0.12, (0, 0, 0.06), P("#19a463"), 0.02); point((0, -0.3, 0.7), 20, (0.85, 0.94, 1), 0.2)
 
 
 def m_solar():
@@ -199,7 +199,7 @@ def m_sundial():
 
 
 def m_sandclock():
-    g = mat("hg", "#f2fbff", 0.02, trans=1, ior=1.1); lathe([(0.0, 0.06), (0.15, 0.08), (0.17, 0.2), (0.1, 0.34), (0.018, 0.42), (0.1, 0.5), (0.17, 0.64), (0.15, 0.76), (0.0, 0.78)], g, 64); sd = mat("sand", "#e0a94e", 0.9, bump=0.5, bscale=200); lathe([(0.0, 0.075), (0.14, 0.085), (0.155, 0.16), (0.0, 0.29)], sd, 48); lathe([(0.0, 0.425), (0.012, 0.43), (0.085, 0.505), (0.115, 0.56), (0.0, 0.54)], sd, 48); cyl(0.005, 0.2, (0, 0, 0.35), sd)
+    g = mat("hg", "#f2fbff", 0.02, trans=1, ior=1.1); slathe([(0.0, 0.06), (0.15, 0.08), (0.17, 0.2), (0.1, 0.34), (0.018, 0.42), (0.1, 0.5), (0.17, 0.64), (0.15, 0.76), (0.0, 0.78)], g, 64); sd = mat("sand", "#e0a94e", 0.9, bump=0.5, bscale=200); lathe([(0.0, 0.075), (0.14, 0.085), (0.155, 0.16), (0.0, 0.29)], sd, 48); lathe([(0.0, 0.425), (0.012, 0.43), (0.085, 0.505), (0.115, 0.56), (0.0, 0.54)], sd, 48); cyl(0.005, 0.2, (0, 0, 0.35), sd)
     for z in (0.03, 0.81): cyl(0.23, 0.05, (0, 0, z), W("#6b3a18"), 0.012)
     for k in range(3): a = TAU * k / 3 + 0.5; cyl(0.016, 0.76, (0.2 * math.cos(a), 0.2 * math.sin(a), 0.42), W("#6b3a18"))
 
@@ -291,10 +291,10 @@ def shot_stage(p):
     for o in new: o.parent = tn
     R = 1.08 if big else 0.62; w = mat("ped", (0.92, 0.92, 0.94), 0.25, coat=0.4); cyl(R, 0.15, (0, 0, 0.075), w, 0.02, 128); lathe([(R + 0.012, 0.03), (R + 0.02, 0.03), (R + 0.02, 0.06), (R + 0.012, 0.06)], glow("pedg", p.get("accent", "#ffd36a"), 5), 128)
     k = 0.10 if dark else 1.0; area((-2.4, -2.6, 3.2), (0, 0, 0.5), 1.8, 260 * k, (1, 0.97, 0.92)); area((2.9, -1.2, 1.9), (0, 0, 0.5), 1.2, 110 * k, (1, 0.86, 0.7)); area((0, 2.6, 3.0), (0, 0, 0.5), 2.0, 210 * k, (0.8, 0.9, 1))
-    cam = Cam(30, 3.2); d = 5.4 if big else 3.5 * max(1.0, H / 1.0); zc = 0.15 + H * 0.36; a0 = p.get("angle", 0.55); cm = cam_move(cam, ((0.9, -d * 1.08, 1.5 if big else 1.15), (0, 0, zc)), ((-0.4, -d * 0.86, 1.05 if big else 0.8), (0, 0, zc)), (0, -0.3, zc)); base = {o: o.location.z for o in new}
+    cam = Cam(30, 3.2); d = 7.4 if big else 3.5 * max(1.0, H / 1.0); zc = 0.15 + H * 0.36; a0 = p.get("angle", 0.55); cm = cam_move(cam, ((0.9, -d * 1.08, 1.5 if big else 1.15), (0, 0, zc)), ((-0.4, -d * 0.86, 1.05 if big else 0.8), (0, 0, zc)), (0, -0.3, zc)); base = {o: o.location.z for o in new}
     def up(t, ts):
         tn.rotation_euler.z = (a0 + 0.35 * ts * (0.55 if big else 0)) if big else a0 * math.sin(ts * 0.6)
-        if p["model"] == "flying": tn.location.z = 0.15 + 0.35 * ease(seg(t, 0.05, 0.4)) + 0.04 * math.sin(ts * 1.7)
+        if p["model"] == "flying": tn.location.z = 0.15 + 0.22 * ease(seg(t, 0.05, 0.4)) + 0.04 * math.sin(ts * 1.7)
         for o in SPIN:
             if "swing" in o: o.rotation_euler.y = 0.28 * math.sin(ts * 3.3)
             elif "wave" in o: o.scale.z = 0.5 + abs(math.sin(ts * 5 + o["wave"] * 0.8))
@@ -331,7 +331,7 @@ def grow_tube(fn, r, m, n=12, K=36):
 
 def sky(day=1.0, warm=False):
     if warm: world_grad((0.9, 0.55, 0.28), (0.22, 0.38, 0.72), 0.85, clouds=0.5, cloud_col=(1, 0.82, 0.66)); sun((0.75, 0.55, -0.42), 4.0, (1, 0.72, 0.42), 2)
-    else: world_grad((0.62, 0.80, 0.95), (0.10, 0.30, 0.78), 0.9, clouds=0.6); sun((0.5, 0.75, -0.95), 4.2, (1, 0.95, 0.85), 1.5)
+    else: world_grad((0.36, 0.62, 0.95), (0.03, 0.16, 0.62), 0.9, clouds=0.45); sun((0.5, 0.75, -0.95), 4.2, (1, 0.95, 0.85), 1.5)
 
 
 def field(m=None, bumps=0.05, R=40):
@@ -365,8 +365,8 @@ def tree(loc, h=3.0, seed=0, crown=1.0, col="#3f9a2e", parent=None, grown=1.0):
     tube([(0, 0, -0.05), (0.03 * h, 0, th * 0.4), (-0.01 * h, 0.02 * h, th * 0.8), (0.02 * h, 0, th * 1.35)], [0.075 * h, 0.05 * h, 0.042 * h, 0.02 * h], bark, 16, parent=root); Lm = mat("leafy" + col, col, 0.5, sss=0.12, vary=0.45, vscale=1.4, color2=tuple(0.55 * x ** (1 / 2.2) for x in rgb(col)), coat=0.1); C = _cache.get(("lc", col))
     if C is None:
         V, F = [], []; q = np.random.RandomState(5)
-        for _ in range(260):
-            d = q.normal(size=3); d /= np.linalg.norm(d); p = d * (0.75 + 0.35 * q.rand()); a = np.cross(d, q.normal(size=3)); a /= np.linalg.norm(a); b = np.cross(d, a) * 0.6 + d * 0.5; s = 0.21 + 0.1 * q.rand(); i = len(V); V += [p - a * s * .42, p + b * s * .1 - a * 0, p + a * s * .42, p + b * s]; V[i + 1] = p - b * s * .9; F.append((i, i + 1, i + 2, i + 3))
+        for _ in range(760):
+            d = q.normal(size=3); d /= np.linalg.norm(d); p = d * (0.75 + 0.35 * q.rand()); a = np.cross(d, q.normal(size=3)); a /= np.linalg.norm(a); b = np.cross(d, a) * 0.6 + d * 0.5; s = 0.125 + 0.06 * q.rand(); i = len(V); V += [p - b * s * .9, p + a * s * .4 - b * s * .25, p + a * s * .34 + b * s * .35, p + b * s, p - a * s * .34 + b * s * .35, p - a * s * .4 - b * s * .25]; F.append(tuple(range(i, i + 6)))
         C = obj("lc", V, F, Lm, smooth=False); hide(C); _cache[("lc", col)] = C
         I = sphere(0.82, m=mat("lin" + col, tuple(0.35 * x ** (1 / 2.2) for x in rgb(col)), 0.9), n=16); hide(I); _cache[("li", col)] = I
     I = _cache[("li", col)]; cz = h * 0.74
@@ -398,7 +398,7 @@ def shot_seed(p):
     sky(); s = SOIL(); n = 60; V, F = [], []                                              # வெட்டிய மண் கட்டி
     box((3.2, 1.6, 1.5), (0, 0.80, -0.75), s, 0.02); R = random.Random(2); st = mat("pebble", "#a99a86", 0.8, bump=0.5, vary=0.3)
     for _ in range(70): x, z = R.uniform(-1.2, 1.2), -R.uniform(0.05, 1.3); sphere(R.uniform(0.012, 0.045), (x, 0.0, z), st if R.random() < .5 else s, 14, (1, 0.6, R.uniform(.6, 1)))
-    grass(420, lambda R: (R.uniform(-1.5, 1.5), R.uniform(0.02, 1.55)), 0.8); field().location.z = -0.35
+    grass(420, lambda R: (R.uniform(-1.5, 1.5), R.uniform(0.02, 1.55)), 0.8); field().location.z = -1.45
     for k in range(5): tree((-3 + k * 1.6, 5 + (k % 2) * 2, -0.3), 2.6 + 0.3 * k, k)
     sd = empty((0, -0.03, -0.30)); a = sdf_obj(s_ell((0, 0, 0), (0.05, 0.04, 0.062)), 0.004, mat("seed", p.get("seedcol", "#c98f4e"), 0.45, coat=0.3, vary=0.3, vscale=30, bump=0.2), parent=sd); rt = _rootsys(top=-0.33)
     stem = grow_tube(lambda u: (0.03 * math.sin(u * 3), -0.03 + 0.05 * u, -0.28 + 0.62 * u), lambda u, g: 0.014 * (1 - 0.45 * u) * min(1, g * 4), mat("stem", "#8ccf4a", 0.45, sss=0.2)); lf = [leaf_mesh(0.17, 0.055, 0.35) for _ in range(4)]; rn = drops(140, ((-1.3, 1.3), (-0.05, 0.9), 1.5)); w = None
@@ -432,7 +432,7 @@ def shot_plant(p):
     can = None
     if p.get("water"):
         can = empty((0.62, -0.1, 1.12)); c = P("#1a8fd0"); cyl(0.13, 0.24, (0, 0, 0), c, 0.02, parent=can); tube([(-0.1, 0, -0.05), (-0.28, 0, 0.10)], [0.03, 0.022], c, parent=can); lathe([(0.02, 0), (0.055, 0.05), (0.0, 0.055)], c, 32, (-0.28, 0, 0.10), (0, -0.95, 0), parent=can); tube([(0.1, 0, 0.1), (0.24, 0, 0.12), (0.24, 0, -0.06), (0.12, 0, -0.09)], 0.015, c, parent=can)
-        wd = sphere(0.008, m=mat("water", "#d8f2ff", 0.03, trans=0.9, ior=1.33, emis=0.3), n=8); hide(wd); WD = [(dup(wd, scale=(1, 1, 2.5)), R.random(), R.gauss(0, .05), R.gauss(0, .05)) for _ in range(160)]
+        wd = sphere(0.0045, m=mat("water", "#d8f2ff", 0.03, trans=0.9, ior=1.33, emis=0.3), n=8); hide(wd); WD = [(dup(wd, scale=(1, 1, 2.5)), R.random(), R.gauss(0, .05), R.gauss(0, .05)) for _ in range(160)]
     cam = Cam(33, 2.8); cm = cam_move(cam, ((0.9, -2.9, 1.05), (0, 0, 0.62)), ((-0.5, -2.35, 1.15), (0, 0, 0.72)), (0, -0.05, 0.7)); g0, g1 = p.get("g0", 0.1), p.get("g1", 1.0)
     def up(t, ts):
         g = lerp(g0, g1, ease(t)); k = ease(seg(g, 0, 0.7)); stem(k)
@@ -455,8 +455,8 @@ def shot_treegrow(p):
     for k in range(13): x = 0 if k == 0 else R.choice((-1, 1)) * R.uniform(1.3, 5.5); y = 0 if k == 0 else R.uniform(1.0, 9); T.append((tree((x, y, 0), 2.6 if k == 0 else R.uniform(2.4, 3.6), k, col=["#3f9a2e", "#5aa62c", "#2f8a3a"][k % 3]), 0 if k == 0 else 0.25 + 0.05 * k))
     n0 = set(bpy.data.objects); grass(1900, lambda R: (lambda r, a: (r * math.cos(a), r * math.sin(a) + 1.5))(7 * math.sqrt(R.random()), R.random() * TAU), 1.0); Gs = [(o, math.hypot(o.location.x, o.location.y) / 8, o.scale.x) for o in bpy.data.objects if o not in n0 and not o.hide_render]; B = []; bm = P("#24262c")
     for k in range(5):
-        e = empty(); sphere(0.05, m=bm, n=16, scale=(0.7, 1.7, 0.7), parent=e); w = []
-        for s in (-1, 1): q = obj("wing", [(0, -.05, 0), (0, .05, 0), (s * .2, .04, .02), (s * .2, -.01, .02)], [(0, 1, 2, 3)], bm, parent=e); w.append((q, s))
+        e = empty(); sphere(0.028, m=bm, n=16, scale=(0.8, 2.6, 0.8), parent=e); w = []
+        for s in (-1, 1): q = obj("wing", [(0, -.05, 0), (0, .05, 0), (s * .24, .06, .03), (s * .13, -.05, .03)], [(0, 1, 2, 3)], bm, parent=e); w.append((q, s))
         B.append((e, w, k))
     cam = Cam(38); cm = cam_move(cam, ((0.8, -4.2, 0.8), (0, 0, 0.75)), ((-0.9, -6.4, 1.9), (0, 0, 1.15)))
     g0, g1 = p.get("g0", 0.05), p.get("g1", 1.0)
@@ -473,7 +473,7 @@ def shot_treegrow(p):
 
 def shot_bee(p):
     """பூவும் தேனீயும் (மகரந்தச் சேர்க்கை)"""
-    sky(); field(); grass(900, lambda R: (R.uniform(-3, 3), R.uniform(0.6, 6)), 1.3); R = random.Random(4); pc = p.get("color", "#ffb81a"); pm = mat("pet" + pc, pc, 0.5, sss=0.25, vary=0.2, vscale=10)
+    sky(); field(); grass(900, lambda R: (R.uniform(-3, 3), R.uniform(0.6, 6)), 1.3); R = random.Random(4); pc = p.get("color", "#ffa200"); pm = mat("pet" + pc, pc, 0.5, sss=0.25, vary=0.2, vscale=10)
     for k in range(6): tree((-5 + k * 2, 7 + k % 2, 0), 3.2, k)
     def flower(x, y, h, s):
         tube([(x, y + .05, 0), (x + .02, y + .02, h * .5), (x, y, h)], 0.018 * s, mat("stem", "#5f9a35", 0.5, sss=0.15)); e = empty((x, y, h)); e.rotation_euler = (0.95, 0, R.uniform(-.2, .2)); L = leaf_mesh(0.2, 0.05, 0.15, pm); hide(L)
@@ -488,7 +488,7 @@ def shot_bee(p):
     sphere(0.034, (0, -0.055, 0.004), bk, 24, parent=b); [sphere(0.014, (s * .021, -0.075, 0.012), mat("eyeb", "#0a0a0c", 0.05, coat=1), 16, parent=b) for s in (-1, 1)]; [tube([(s * .01, -.08, .03), (s * .025, -.105, .055)], 0.003, bk, 6, parent=b) for s in (-1, 1)]
     wg = [(leaf_mesh(0.12, 0.035, 0.0, mat("wing", "#eef6ff", 0.1, alpha=0.35)), s, q) for s in (-1, 1) for q in (0, 1)]
     for o, s, q in wg: o.parent = b; o.location = (s * .02, 0.01 + .02 * q, 0.04)
-    pg = sphere(0.006, m=glow("pol", "#ffd23a", 1.5), n=8); hide(pg); PG = [(dup(pg), R.random(), R.gauss(0, .05), R.gauss(0, .05)) for _ in range(40)]
+    pg = sphere(0.0028, m=glow("pol", "#ffd23a", 1.5), n=8); hide(pg); PG = [(dup(pg), R.random(), R.gauss(0, .05), R.gauss(0, .05)) for _ in range(40)]
     cam = Cam(32, 2.0); cm = cam_move(cam, ((0.55, -1.9, 1.15), (0, 0, 0.8)), ((-0.15, -1.45, 1.0), (0.02, 0, 0.84)), (0, -0.06, 0.82))
     def up(t, ts):
         e = ease(seg(t, 0.05, 0.4)); f = ease(seg(t, 0.8, 1.0)); p0, p1, p2 = np.array([0.6, -0.5, 1.35]), np.array([0.0, -0.13, 0.90]), np.array([0.62, 0.55, 1.15]); x = p0 * (1 - e) + p1 * e; x = x * (1 - f) + p2 * f; mv = 1 - e * (1 - f) * .85; x = x + np.array([.05 * math.sin(ts * 5), 0, .04 * math.sin(ts * 7)]) * mv; b.location = x; b.rotation_euler = (0.25, 0.1 * math.sin(ts * 5), (1.9 if e < .98 else 2.7) + .15 * math.sin(ts * 2) + (1.6 * f))
