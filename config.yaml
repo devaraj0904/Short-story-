@@ -43,15 +43,15 @@ channels:
     display_name: "Kutty Kathai"
     audience: kids
     made_for_kids: true
-    stories_per_day: 5
+    stories_per_day: 2
     mode: bilingual
-    publish_slots_ist: ["07:00", "11:30", "15:30", "18:30", "20:30"]
-    oauth_prefix: KIDS          # YT_CLIENT_ID_KIDS, YT_CLIENT_SECRET_KIDS, YT_REFRESH_TOKEN_KIDS
+    publish_slots_ist: ["11:30", "18:30"]
+    oauth_prefix: KIDS          # state/yt_KIDS.enc (youtube-connect ஓட்டினா தானா வரும்)
   blackstory:
     display_name: "Black Story"
     audience: general
     made_for_kids: false
-    stories_per_day: 5
+    stories_per_day: 2
     mode: bilingual
-    publish_slots_ist: ["09:00", "13:00", "17:00", "21:00", "23:00"]
+    publish_slots_ist: ["13:00", "21:00"]
     oauth_prefix: BLACK

@@ -9,25 +9,25 @@ SCENE_SPEC = """Each scene object (about 8 seconds, 17-26 spoken words in total,
               "en": "same meaning in English"} ],
   LINES RULE: this is a performance. Narration is "narrator" (voiced by the hero's gender). When a character talks, put their words in their own line with their own "who" (a ghost's words are who=ghost, a cat or dog or any animal sound/words are who=animal, a girl's are girl...). Never put a character's speech inside the narrator's text. Max 2 different speakers per scene.
   "scene3d": {
-    "env": "road_night|village_day|forest_day|bedroom_night|haunted_house",
+    "env": "village_day|village_night|garden_day|forest_day|forest_night|road_night|bedroom_night|haunted_house",
     "camera": {"move": "push|pull|pan_left|pan_right|orbit|none", "amount": 0.5-3, "height": 0.9-1.6, "shake": 0-1,
                "focus": {"x": -1..1, "depth": 0..1}, "follow": null_or_actor_index},
-    "actors": [ {"kind": "bus|child|girl|adult|woman|grandma|teddy|doll|ghost|animal|eyes", "species": "rabbit|cat|dog|wolf (animal only)",
+    "actors": [ {"kind": "child|girl|adult|woman|grandma|grandpa|teddy|doll|ghost|animal|eyes|bus|car|cart", "species": "rabbit|cat|dog|wolf|bear|monkey|elephant|lion|tiger|cow|goat|crow|parrot|hen|fox|mouse|squirrel|tortoise (animal only; animals stand on two legs, wear shirts and talk)",
                  "from": {"x": -1..1, "depth": 0..1, "scale": 0.8-2}, "to": {"x": -1..1, "depth": 0..1, "scale": 0.8-2},
                  "start": 0-1, "end": 0-1,
-                 "pose": "idle|walk|run|wave|scared|cheer|point|sad|think",
+                 "pose": "idle|walk|run|wave|scared|cheer|point|sad|think|laugh|sit",
                  "motion": "none|walk|hop|wave|drive|float", "talk": true_when_this_character_speaks,
                  "mood": "happy|scared|angry|sad|neutral", "facing": "toward|away|left|right", "color": "#rrggbb"} ],
     "lamps": [ {"slot": 0-5, "mode": "on|off|flicker|dies|wakes", "at": 0-1} ],
     "lights": [ {"x": -1..1, "depth": 0..1, "y": 1-3, "color": "#8fb4ff", "intensity": 0.5-3} ],
-    "lightning": [0.5], "darkness_flicker": true_or_false } }
+    "rain": true_or_false, "lightning": [0.5], "darkness_flicker": true_or_false } }
 3D RULES: a real 3D scene is rendered, so each scene must SHOW its action: things move from -> to during the scene, a character
 whose pose is wave/point/scared/run/cheer shows it. x is screen left/right (-1..1). depth 0 = near the camera, 1 = far on the horizon.
 Characters stand at depth 0.05-0.35 (bedroom_night: only 0.05-0.15). Something arriving from far goes from depth 1.0 to about 0.4.
 road_night has 6 street lamps (slot 0 near-left, 1 near-right, 2..5 farther): "dies" = flickers then goes dark at time "at",
 "flicker" = keeps flickering, "off" = dark, "wakes" = lights up. Use lamps for tension (a lamp dying as a ghost appears).
 Choose pose to match the narration (a scared character gets pose scared, mood scared). The speaker gets talk:true.
-Vary env, camera move and framing between consecutive scenes. Max 4 actors per scene. Kids channel: child/girl, teddy, animals, funny kid-ghost."""
+Vary env, camera move and framing between consecutive scenes. Max 3 actors per scene; keep the SAME kind, species and color for a character in every scene. Kids channel: child/girl, teddy, animals, funny kid-ghost."""
 
 SCHEMA = """Return ONLY valid JSON (no markdown):
 { "title_ta": "...", "title_en": "...", "logline_en": "one-sentence premise",

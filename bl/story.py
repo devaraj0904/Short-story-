@@ -150,7 +150,7 @@ def build(sp, kids=True, seed=0, dur=7.0, levels=None):
     cx = [np.mean([min(max(q["x"][e], -1.4), 1.4) for q in near]) if near else 0 for e in (0, 1)]; wd = max([max(abs(q["x"][e] - cx[e]) + (.33 * q["s"][e] if not q["veh"] else 1.1) for q in near) for e in (0, 1)] or [.6]); wd = min(wd, 1.05 if not near or not near[0]["veh"] else 1.6); top = max([q["c"].H * max(q["s"]) for q in near] or [1.2]); top = min(top, 2.2); ym = np.mean([q["y"][1] for q in near]) if near else 0
     fov = 34; hv = math.tan(math.radians(fov / 2)); D = max(top / 0.60 / (2 * hv), wd * 1.95 / (2 * hv * 9 / 16)); cs = sp.get("camera") or {}; mv = cs.get("move", "push"); am = min(max(f(cs, "amount", 1), .3), 2.0); sh = min(max(f(cs, "shake", 0), 0), 1); hgt = min(max(f(cs, "height", 1.2), .5), 1.9); cam = Cam(fov, 2.8 if not night else 2.4)
     if room: D = min(D, 4.6)
-    span = 2 * hv * D; tz = top / 2 - span * 0.075; yn = min([min(q["y"]) for q in near] or [0])                              # தலை மேலிருந்து ~10%; கீழே எழுத்துக்கு இடம்
+    span = 2 * hv * D; tz = top / 2 - span * 0.075; yn = min([min(q["y"]) for q in near] or [0]); yn -= 2.6 if near and near[0]["veh"] else 0                              # தலை மேலிருந்து ~10%; கீழே எழுத்துக்கு இடம்
     C = lambda e: (cx[0] * (1 - e) + cx[1] * e)
     if night:
         k = 1.0 if kids else .62; area((-2.2, yn - 2.6, 3.0), (0, yn, .8), 1.4, 120 * k * (1.3 if room else 1), (1, .80, .58)); area((2.4, yn + 1.8, 2.8), (0, yn, .9), 1.2, 170 * k, MOON); area((-2.4, yn + 1.6, 2.4), (0, yn, .9), .9, 70 * k, MOON)

@@ -183,7 +183,7 @@ def speak(cfg, channel_key, lang, scene, path, narrator_gender="male"):
         lines = [{"who": "narrator", "tone": scene.get("tone", "normal") if isinstance(scene, dict) else "normal",
                   "ta": scene.get("ta", ""), "en": scene.get("en", "")}] if isinstance(scene, dict) else [{"who": "narrator", "tone": "normal", "ta": scene, "en": scene}]
     tmp = tempfile.mkdtemp()
-    segs = []
+    segs = []; speak.lines = []; clock = 0.0
     if cfg["tts"]["provider"] in ("edge", "auto", "gemini"):
         for i, l in enumerate(lines):
             text = clean(l.get(lang) or "", lang)
@@ -209,7 +209,7 @@ def speak(cfg, channel_key, lang, scene, path, narrator_gender="male"):
                 sil = os.path.join(tmp, f"p{i}.wav")
                 pause = 0.35 if tone in ("eerie", "whisper") else 0.22
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{pause}", sil], check=True)
-                segs += [f, sil]
+                segs += [f, sil]; d_ = duration(f); speak.lines.append({"i": i, "who": who, "s": round(clock, 3), "e": round(clock + d_, 3)}); clock += d_ + pause
     if segs:
         lst = os.path.join(tmp, "l.txt")
         open(lst, "w").write("".join(f"file '{x}'\n" for x in segs))
