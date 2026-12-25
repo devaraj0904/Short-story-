@@ -2,7 +2,8 @@
 llm:
   provider: chain              # chain | demo
   chain: [gemini, groq, openrouter]   # முதலாவது தோற்றா அடுத்தது; key உள்ளவை மட்டும் பயன்படும். (கட்டணம்: anthropic சேர்க்கலாம்)
-  gemini_model: gemini-2.5-flash
+  gemini_model: gemini-flash-latest       # "latest": Google பழைய model-ஐ நிறுத்தினாலும் தானா புதுசுக்கு மாறும்
+  gemini_backup: [gemini-flash-lite-latest]   # முதலாவது தோற்றா (404 / 429 / 503) அடுத்தது
   groq_model: openai/gpt-oss-120b
   openrouter_model: "deepseek/deepseek-chat-v3.1:free"
   anthropic_model: claude-sonnet-5-5

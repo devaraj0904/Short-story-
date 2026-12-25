@@ -97,15 +97,24 @@ def main():
     chans = {a.channel: cfg["channels"][a.channel]} if a.channel else cfg["channels"]
     upload = a.cmd == "daily" and not a.no_upload
     now = dt.datetime.now(IST) + dt.timedelta(minutes=30)
+    made = failed = 0
     for key, ch in chans.items():
+        if upload and not all(os.environ.get(f"YT_{k}_{ch['oauth_prefix']}") for k in ("CLIENT_ID", "CLIENT_SECRET", "REFRESH_TOKEN")):
+            # YouTube அனுமதி இல்லாம வீடியோ செஞ்சா அப்லோட் ஆகாது: நேரமும் AI அளவும் வீண்
+            print(f"::warning::[{key}] YouTube இணைப்பு (YT_*_{ch['oauth_prefix']} secrets) இன்னும் போடல - இந்த சேனல் தவிர்க்கப்பட்டது")
+            continue
         slots = sorted(next_slot(s, now) for s in ch["publish_slots_ist"])
         count = a.count or (ch["stories_per_day"] if a.cmd == "daily" else 1)
         for i in range(count):
             try:
                 process(cfg, key, ch, hist, upload, slots, i, "outputs", length=a.length)
+                made += 1
             except Exception as e:  # ஒரு கதை தோல்வியடைந்தாலும் மற்றவை தொடரும்
-                print(f"  ✖ [{key} #{i}] தோல்வி: {e}")
+                failed += 1
+                print(f"::error::✖ [{key} #{i}] தோல்வி: {e}")
             save_hist(hist)
+    if failed and not made:
+        raise SystemExit("எந்த வீடியோவும் உருவாகல")   # GitHub-ல் சிவப்பா காட்டும் (முன்பு தோற்றாலும் பச்சையா இருந்தது)
 
 
 if __name__ == "__main__":

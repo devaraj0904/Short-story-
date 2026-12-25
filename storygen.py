@@ -192,13 +192,18 @@ def _call_one(cfg, prov, prompt, temp):
         r.raise_for_status()
         return r.json()["content"][0]["text"]
     if prov == "gemini":
-        m = cfg["llm"]["gemini_model"]
-        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                          params={"key": os.environ["GEMINI_API_KEY"]}, timeout=180,
-                          json={"contents": [{"parts": [{"text": prompt}]}],
-                                "generationConfig": {"responseMimeType": "application/json", "temperature": temp}})
+        r = None
+        for m in [cfg["llm"]["gemini_model"]] + list(cfg["llm"].get("gemini_backup", [])):
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                              headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=180,
+                              json={"contents": [{"parts": [{"text": prompt}]}],
+                                    "generationConfig": {"responseMimeType": "application/json", "temperature": temp}})
+            if r.status_code not in (404, 429, 500, 503):
+                break
+            print(f"  Gemini {r.status_code} ({m})")
         r.raise_for_status()
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        parts = r.json()["candidates"][0]["content"]["parts"]
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
     if prov in OPENAI_STYLE:
         url, env, default_model = OPENAI_STYLE[prov]
         model = cfg["llm"].get(f"{prov}_model", default_model)
