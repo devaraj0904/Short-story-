@@ -85,6 +85,9 @@ def item(spec):
         for k in range(12): a = TAU * k / 12; P.append(cyl(0.012, 0.005, (0.11 * math.cos(a), 0.11 * math.sin(a), 0.1), m, 0.002, 12))
     elif sh == "ball":
         P.append(sphere(spec.get("r", 0.15), (0, 0, spec.get("r", 0.15)), m, 64))
+    elif sh == "beans":                                                # ஒரு கைப்பிடி விதைகள்
+        R = random.Random(1)
+        for k in range(26): r = 0.17 * math.sqrt(R.random()); q = R.random() * TAU; P.append(sphere(0.05, (r * math.cos(q), r * math.sin(q), 0.03 + 0.07 * (1 - r / 0.17) * R.random()), m, 20, (1, 0.6, 0.45), rot=(R.uniform(-.4, .4), R.uniform(-.4, .4), R.random() * 6)))
     elif sh == "marble":
         P.append(sphere(0.12, (0, 0, 0.12), finish("glass", spec.get("color", "clear")), 48))
         for k in range(3):
