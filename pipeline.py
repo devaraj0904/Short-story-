@@ -66,7 +66,7 @@ def plan(a):
                 bad += 1; print(f"::error::[{key}/{kind}] {e}"); traceback.print_exc()
     os.makedirs("state", exist_ok=True); json.dump(hist, open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if not out: raise SystemExit("எந்த வீடியோவும் திட்டமிட முடியல")
-    per = max(4, min(18, 200 // len(out))); m = [{"v": v, "s": s, "of": per} for v in range(len(out)) for s in range(per)]; m.sort(key=lambda x: x["v"]); g = os.environ.get("GITHUB_OUTPUT")
+    per = max(8, min(48, 240 // len(out)))                                            # சின்னச் சின்ன துண்டு: ஒரு கணினி மெதுவா இருந்தாலும் மொத்த நேரம் கூடாது; m = [{"v": v, "s": s, "of": per} for v in range(len(out)) for s in range(per)]; m.sort(key=lambda x: x["v"]); g = os.environ.get("GITHUB_OUTPUT")
     if g: open(g, "a").write(f"matrix={json.dumps({'include': m})}\nvideos={json.dumps(list(range(len(out))))}\n")
 
 
