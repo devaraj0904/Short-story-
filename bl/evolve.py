@@ -2,6 +2,7 @@
 import math, random
 import numpy as np
 from .core import *
+from .core import _cache, _mats
 from .making import finish, colr, cam_move, item
 import bpy
 

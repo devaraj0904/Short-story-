@@ -3,6 +3,7 @@ t = 0..1 (காட்சி முன்னேற்றம்), ts = வின�
 import math, random
 import numpy as np
 from .core import *
+from .core import _cache, _mats
 
 COL = {"white": "#f2f0ea", "cream": "#f3e2bd", "brown": "#4a2411", "red": "#d0191c", "blue": "#1a5fd0", "green": "#1f9a4a", "yellow": "#f7b80a", "orange": "#f26a12",
        "pink": "#f27ba5", "purple": "#7a3cc2", "black": "#15161a", "grey": "#8a8d92", "gold": "#d9a02a", "silver": "#c9ccd2", "clay": "#a8502c", "tan": "#c99b63", "clear": "#e9f6f4"}
