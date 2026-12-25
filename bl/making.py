@@ -204,21 +204,8 @@ def cam_move(cam, a, b, focus=None, sway=0.012):
 
 
 def steam(n, src, rise=0.9, spread=0.14, size=0.09, dens=0.16):
-    """ஆவி: மெல்லிய ஒளிபுகும் உருண்டைகள்"""
-    m = bpy.data.materials.new("steam"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes, nt.links
-    lw = N.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.35; cr = N.new("ShaderNodeValToRGB")
-    cr.color_ramp.elements[0].color = (dens,) * 3 + (1,); cr.color_ramp.elements[1].position = 0.75; cr.color_ramp.elements[1].color = (0, 0, 0, 1)
-    tr = N.new("ShaderNodeBsdfTransparent"); df = N.new("ShaderNodeBsdfDiffuse"); df.inputs[0].default_value = (1, 1, 1, 1); mx = N.new("ShaderNodeMixShader"); o = N.new("ShaderNodeOutputMaterial")
-    L.new(lw.outputs["Facing"], cr.inputs[0]); L.new(cr.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(df.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0])
-    base = sphere(1, m=m, n=20); hide(base); S = []
-    R = random.Random(8)
-    for i in range(n): S.append((dup(base), R.random(), R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(0.7, 1.3)))
-    def up(ts):
-        for o, ph, a, b, k in S:
-            u = (ts * 0.33 * k + ph) % 1; r = size * (0.5 + 1.7 * u) * math.sin(math.pi * u) ** 0.5
-            o.hide_render = r < 0.01; o.scale = (r,) * 3
-            o.location = (src[0] + a * spread * (0.4 + u) + 0.05 * math.sin(ts * 1.6 + ph * 9), src[1] + b * spread, src[2] + u * rise)
-    return up
+    """ஆவி உருண்டை உருண்டையா தெரிஞ்சதால நிறுத்தியாச்சு"""
+    return lambda ts: None
 
 
 def grain_obj(kind, m):
@@ -402,7 +389,7 @@ def shot_roll(p):
         RR.append((e, r))
     box((1.7, 0.3, 0.2), (0, ys, 0.92), YELLOW(), 0.03)
     if p.get("glow"): point((0, ys + 0.9, 0.6), 50, (1, 0.4, 0.1), 0.4)
-    st = steam(22, (0, ys - 0.2, 0.1), 0.9, 0.5, 0.1, 0.12); g = box((W, 0.02, 0.002), m=mat("mark", "#ffffff", 0.3, alpha=0.18), bevel=0); hide(g); mk = [dup(g) for _ in range(12)]
+    st = steam(22, (0, ys - 0.2, 0.1), 0.9, 0.5, 0.1, 0.12); g = box((W, 0.02, 0.002), m=mat("mark", "#ffffff", 0.3, alpha=0.18), bevel=0); hide(g); mk = []
     cm = cam_move(cam, ((1.45, -1.9, 1.15), (0, 0.45, 0.2)), ((0.5, -1.45, 0.9), (0, 0.5, 0.15)), (0, ys - 0.3, 0.2))
     def up(t, ts):
         b.update(ts); st(ts)

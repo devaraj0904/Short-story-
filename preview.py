@@ -13,6 +13,10 @@ for k, a in enumerate(sys.argv[1:]):
         if kind == "making":
             from bl import making
             sh, p, _ = PRODUCTS[name][2][i]; up = making.SHOTS[sh](p); label = f"{name} {i} {sh}"
+        elif kind in ("evolve", "nature"):
+            from bl import evolve
+            import topics
+            sh, p, _ = (topics.EVOLVE if kind == "evolve" else topics.NATURE)[name][2][i]; up = evolve.SHOTS[sh](p); label = f"{name} {i} {p.get('model', sh)}"
         else:
             from bl import story
             from demo_stories import DEMO
