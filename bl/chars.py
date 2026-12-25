@@ -29,7 +29,7 @@ class Limb:
         self.L1, self.L2 = L1, L2; self.R = np.interp(np.linspace(0, 1, self.K), np.linspace(0, 1, len(r)), r); s = int(self.K * split); self.o = []
         for a, b, m, k in ((0, s + 1, mats[0], flare), (max(0, s - 1), self.K, mats[1], 1.0)):
             if b - a < 2: continue
-            o = tube([(0, 0, i * 0.01) for i in range(b - a)], 0.01, m, self.N, parent=parent); self.o.append((o, a, b, k))
+            o = tube([(0, 0, i * 0.01) for i in range(b - a)], 0.01, m, self.N, parent=parent, raw=True); self.o.append((o, a, b, k))
         self.q = np.arange(self.N) * TAU / self.N
 
     def set(self, A, B, hint):

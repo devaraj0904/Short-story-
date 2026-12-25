@@ -35,7 +35,7 @@ def house(x, y, w=3.0, d=2.4, h=1.9, col="#f2e3c4", rot=0.0, lit=False):
 
 
 def hills(col="#4f8a4a", y=38):
-    for k in range(7): sphere(1, (-24 + k * 8, y + 5 * (k % 2), -2), mat("hill%d%s" % (k % 3, col), col if k % 3 else tuple(0.8 * x ** (1 / 2.2) for x in rgb(col)), 1.0, vary=.3, vscale=6), 40, (9 + k % 3 * 2, 6, 6 + 2.4 * ((k * 5) % 3)))
+    for k in range(7): sphere(1, (-24 + k * 8, y + 5 * (k % 2), -2), mat("hill%d%s" % (k % 3, col), col if k % 3 else tuple(0.8 * x ** (1 / 2.2) for x in rgb(col)), 1.0, vary=.3, vscale=6), 40, (9 + k % 3 * 2, 6, 4 + 1.3 * ((k * 5) % 3)))
 
 
 def moonlight(p=1.6, d=(0.45, 0.8, -0.9)): sun(d, p, MOON, 2)
@@ -113,7 +113,7 @@ def env_haunted():
     for x, z, on in ((-1.8, 1.7, 0), (1.8, 1.7, 1), (-1.0, 4.3, 1), (1.0, 4.3, 0), (0, 4.3, 0)):
         y = -1.5 if z < 3 else -1.3; box((.75, .08, 1.15), (x, y, z), gw if on else dk, .01); box((.05, .12, 1.15), (x, y - .02, z), rf, 0); box((.75, .12, .05), (x, y - .02, z), rf, 0); box((.95, .14, .1), (x, y - .02, z - .62), wl, .01)
     [cyl(.12, 2.6, (x, -2.3, 1.3), wl, .02) for x in (-2.2, -.9, .9, 2.2)]; box((5.2, 1.0, .16), (0, -2.0, 2.65), rf, .02); r = empty((0, 9.5, 0))
-    for o in [o for o in bpy.data.objects if o not in n0 and o.parent is None]: o.parent = r
+    for o in [o for o in bpy.data.objects if o not in n0 and o.parent is None and o is not r]: o.parent = r
     bk = mat("deadb", "#2c241f", .95, bump=1, bscale=12); R = random.Random(2)
     def branch(p, d, L, r_, k):
         p, d = np.array(p, float), np.array(d, float); q = p + d * L; m = (p + q) / 2 + np.array([R.gauss(0, .08), R.gauss(0, .08), .02]) * L; tube([p, m, q], [r_, r_ * .8, r_ * .6], bk, 9)
@@ -147,10 +147,10 @@ def build(sp, kids=True, seed=0, dur=7.0, levels=None):
                 if abs(p_["y"][e] - q["y"][e]) < 1.0:
                     need = .62 * (p_["s"][e] + q["s"][e]) / 2; d = need - (q["x"][e] - p_["x"][e])
                     if d > 0: p_["x"][e] -= d / 2; q["x"][e] += d / 2
-    cx = [np.mean([min(max(q["x"][e], -1.4), 1.4) for q in near]) if near else 0 for e in (0, 1)]; wd = max([max(abs(q["x"][e] - cx[e]) + .36 * q["s"][e] for q in near) for e in (0, 1)] or [.6]); wd = min(wd, 1.05); top = max([q["c"].H * max(q["s"]) for q in near] or [1.2]); top = min(top, 2.2); ym = np.mean([q["y"][1] for q in near]) if near else 0
-    fov = 34; hv = math.tan(math.radians(fov / 2)); D = max(top / 0.60 / (2 * hv), wd * 2.0 / (2 * hv * 9 / 16)); cs = sp.get("camera") or {}; mv = cs.get("move", "push"); am = min(max(f(cs, "amount", 1), .3), 2.0); sh = min(max(f(cs, "shake", 0), 0), 1); hgt = min(max(f(cs, "height", 1.2), .5), 1.9); cam = Cam(fov, 2.8 if not night else 2.4)
+    cx = [np.mean([min(max(q["x"][e], -1.4), 1.4) for q in near]) if near else 0 for e in (0, 1)]; wd = max([max(abs(q["x"][e] - cx[e]) + (.33 * q["s"][e] if not q["veh"] else 1.1) for q in near) for e in (0, 1)] or [.6]); wd = min(wd, 1.05 if not near or not near[0]["veh"] else 1.6); top = max([q["c"].H * max(q["s"]) for q in near] or [1.2]); top = min(top, 2.2); ym = np.mean([q["y"][1] for q in near]) if near else 0
+    fov = 34; hv = math.tan(math.radians(fov / 2)); D = max(top / 0.60 / (2 * hv), wd * 1.95 / (2 * hv * 9 / 16)); cs = sp.get("camera") or {}; mv = cs.get("move", "push"); am = min(max(f(cs, "amount", 1), .3), 2.0); sh = min(max(f(cs, "shake", 0), 0), 1); hgt = min(max(f(cs, "height", 1.2), .5), 1.9); cam = Cam(fov, 2.8 if not night else 2.4)
     if room: D = min(D, 4.6)
-    span = 2 * hv * D; tz = top - span * 0.40; tz = max(tz, .12); yn = min([min(q["y"]) for q in near] or [0])                              # தலை மேலிருந்து ~10%; கீழே எழுத்துக்கு இடம்
+    span = 2 * hv * D; tz = top / 2 - span * 0.075; yn = min([min(q["y"]) for q in near] or [0])                              # தலை மேலிருந்து ~10%; கீழே எழுத்துக்கு இடம்
     C = lambda e: (cx[0] * (1 - e) + cx[1] * e)
     if night:
         k = 1.0 if kids else .62; area((-2.2, yn - 2.6, 3.0), (0, yn, .8), 1.4, 120 * k * (1.3 if room else 1), (1, .80, .58)); area((2.4, yn + 1.8, 2.8), (0, yn, .9), 1.2, 170 * k, MOON); area((-2.4, yn + 1.6, 2.4), (0, yn, .9), .9, 70 * k, MOON)

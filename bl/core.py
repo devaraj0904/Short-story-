@@ -199,11 +199,11 @@ def sphere(r, loc=(0, 0, 0), m=None, n=32, scale=None, parent=None, rot=(0, 0, 0
     return o
 
 
-def tube(pts, r, m=None, n=12, parent=None, cap=True, closed=False):
+def tube(pts, r, m=None, n=12, parent=None, cap=True, closed=False, raw=False):
     """புள்ளிகள் வழியே குழாய் (r எண் அல்லது list)"""
     P = np.array(pts, float); K = len(P)
     R = np.full(K, r) if np.isscalar(r) else np.array(r, float)
-    if 4 <= K < 8:                                                 # சில புள்ளிகள் மட்டும்: மென்மையான வளைவாக்கு
+    if 4 <= K < 8 and not raw:                                                 # சில புள்ளிகள் மட்டும்: மென்மையான வளைவாக்கு
         from scipy.interpolate import CubicSpline
         d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) + 1e-6)]; q = np.linspace(0, d[-1], 28); R = np.interp(q, d, R); P = CubicSpline(d, P)(q); K = 28
     T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9
@@ -320,7 +320,7 @@ def area(loc, target, size, power, color=(1, 1, 1), size_y=None, spread=None):
 
 def point(loc, power, color=(1, 1, 1), r=0.1, parent=None):
     l = bpy.data.lights.new("p", "POINT"); l.energy = power; l.color = color[:3]; l.shadow_soft_size = r
-    o = bpy.data.objects.new("p", l); bpy.context.scene.collection.objects.link(o); o.location = loc; o.visible_camera = False
+    o = bpy.data.objects.new("p", l); bpy.context.scene.collection.objects.link(o); o.location = loc; o.visible_camera = o.visible_transmission = False
     if parent: o.parent = parent
     return o
 
