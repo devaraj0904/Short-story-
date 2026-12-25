@@ -1,0 +1,30 @@
+name: preview
+on:
+  workflow_dispatch:
+    inputs:
+      shots: { description: "making:chocolate:5:0.5 story:kids:1:0.4 ...", required: true }
+      size: { description: "WxHxSamples", default: "540x960x24" }
+permissions:
+  contents: write
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: requirements-3d.txt }
+      - run: sudo apt-get update -q && sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 libegl1
+      - run: pip install -q -r requirements-3d.txt
+      - name: Render
+        env: { SHOTS: "${{ inputs.shots }}", SIZE: "${{ inputs.size }}" }
+        run: |
+          nproc
+          IFS=x read PW PH PS <<< "$SIZE"; export PW PH PS
+          mkdir -p outputs/preview
+          python preview.py $SHOTS 2>&1 | grep -vE "^(Fra:|Saved:| Time:)" | tee outputs/preview/log.txt
+      - name: Push stills to the preview branch
+        if: always()
+        run: |
+          cd outputs/preview && git init -q -b preview && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm preview
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" preview

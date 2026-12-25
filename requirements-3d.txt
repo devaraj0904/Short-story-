@@ -1,0 +1,8 @@
+bpy==4.5.13
+numpy<2.3
+scikit-image
+opencv-python-headless
+pillow
+pyyaml
+requests
+edge-tts
