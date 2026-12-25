@@ -30,7 +30,7 @@ def llm(cfg, prompt, temp=0.9, tries=5, check=None):
             if check: check(r)
             return r
         except Exception as e:  # noqa
-            err = e; print(f"  [LLM] முயற்சி {k + 1}: {str(e)[:140]}")
+            err = e; import time; time.sleep(8 + 12 * k); print(f"  [LLM] முயற்சி {k + 1}: {str(e)[:140]}")
     raise RuntimeError(f"வசனம் எழுத முடியல: {err}")
 
 
@@ -119,7 +119,8 @@ def fiction(cfg, chkey, ch, kind, hist, length):
 
 EDIT = """You are a native Tamil speaker from Tamil Nadu, a radio storyteller and strict editor. Below are the lines of a short video (Tamil + English meaning).
 Rewrite EVERY Tamil line so that it sounds exactly like a person in Tamil Nadu talking to a friend (spoken Tamil: வந்துச்சு, பண்ணாங்க, இருக்கு, சொல்றேன்; never வந்தது, செய்தனர், உள்ளது, என்று கணிக்கலாம்).
-Check each line: is every word a real Tamil word or a very common English word people really say? Is the grammar right? Does the sentence make sense on its own and follow from the previous one? Is the comparison sensible? Fix or replace anything strange, translated-sounding, unclear or unfunny.
+Check each line: is every word a real Tamil word or a very common English word people really say? Is the grammar right? Does the sentence make sense on its own and follow from the previous one? Is the comparison sensible? A comparison must be literally true in Tamil daily life (say what is the same); if it is forced, delete it and speak plainly. Fix or replace anything strange, translated-sounding, unclear or unfunny.
+The last line must hold a clear, specific question that a viewer can answer in a comment (not "what is this?").
 Keep the facts, the meaning, the speaker and the length (at most 20 words a line). Do not add new facts. Numbers as Tamil words. Also fix the titles: a natural, catchy Tamil title of at most 40 characters.
 Return ONLY JSON: {"title_ta":"...","title_en":"...","lines":[{"i":0,"ta":"...","en":"matching English"}]} with exactly <<N>> lines in the same order.
 """
