@@ -119,11 +119,15 @@ def caption(ta, en, kids):
 
 def chip(text, size, fg, bg, lang="ta"):
     from PIL import Image, ImageDraw
-    f = _font(lang, size); d = ImageDraw.Draw(Image.new("RGBA", (4, 4))); w = int(d.textlength(text, font=f)) + size; h = int(size * 1.75); im = Image.new("RGBA", (w, h)); d = ImageDraw.Draw(im); d.rounded_rectangle([0, 0, w - 1, h - 1], h // 2, fill=bg); d.text((w / 2, h / 2), text, font=f, fill=fg, anchor="mm"); return np.asarray(im)
+    d = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
+    while size > 26 and d.textlength(text, font=_font(lang, size)) + size > 960: size -= 3               # நீளமான எழுத்து திரைக்குள்ள அடங்கணும்
+    f = _font(lang, size); w = int(d.textlength(text, font=f)) + size; h = int(size * 1.75); im = Image.new("RGBA", (w, h)); d = ImageDraw.Draw(im); d.rounded_rectangle([0, 0, w - 1, h - 1], h // 2, fill=bg); d.text((w / 2, h / 2), text, font=f, fill=fg, anchor="mm"); return np.asarray(im)
 
 
 def put(fr, im, x, y, al=1.0):
     """fr RGB uint8-ல் RGBA ஒட்டு"""
+    if x < 0: im = im[:, -x:]; x = 0
+    if y < 0: im = im[-y:]; y = 0
     h, w = im.shape[:2]; h = min(h, fr.shape[0] - y); w = min(w, fr.shape[1] - x); a = (im[:h, :w, 3:4].astype(np.uint16) * int(al * 256)) >> 8; r = fr[y:y + h, x:x + w]; r[:] = ((r * (255 - a) + im[:h, :w, :3] * a) // 255).astype(np.uint8)
 
 
