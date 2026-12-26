@@ -8,6 +8,24 @@
    "topic": "evolve:phone",
    "dna": "",
    "date": "2026-12-25"
+  },
+  {
+   "title": "The Night Watchman and Anklet Sound",
+   "title_ta": "இரவு காவலாளியும் கொலுசு சத்தமும்",
+   "logline": "A hill-station night watchman hears anklets near an old banyan tree, only to discover a chilling truth about his own presence.",
+   "format": "ghost",
+   "topic": "",
+   "dna": "- Protagonist: a security guard (name: Karthik)\n- Setting: a hill-station bungalow\n- Twist type: the narrator was the ghost all along\n- Tone: eerie and quiet\n- ",
+   "date": "2026-12-26"
+  },
+  {
+   "title": "A Soap Letter to the Future",
+   "title_ta": "எதிர்காலத்திற்கு ஒரு சோப்பு கடிதம்!",
+   "logline": "A century-spanning letter reveals how greasy oil transforms into the very bar that washes grease away.",
+   "format": "making",
+   "topic": "making:soap",
+   "dna": "",
+   "date": "2026-12-26"
   }
  ],
  "kids": [
@@ -28,6 +46,24 @@
    "topic": "making:chocolate",
    "dna": "",
    "date": "2026-12-25"
+  },
+  {
+   "title": "How Clocks Came to Be",
+   "title_ta": "கடிகாரம் எப்படி வந்துச்சு தெரியுமா?",
+   "logline": "A playful cricket-style journey through how humans learned to measure time from shadows to atomic clocks.",
+   "format": "evolve",
+   "topic": "evolve:time",
+   "dna": "",
+   "date": "2026-12-26"
+  },
+  {
+   "title": "The Sandy Mystery",
+   "title_ta": "மணல் வீட்டு ரகசியம்",
+   "logline": "Dinesh finds a mysterious clay pot on the beach and learns a surprising lesson about charging his neighbour's goodwill.",
+   "format": "moral",
+   "topic": "",
+   "dna": "charging the neighbour's goodwill",
+   "date": "2026-12-26"
   }
  ]
 }
