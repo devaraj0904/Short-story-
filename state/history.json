@@ -26,6 +26,24 @@
    "topic": "making:soap",
    "dna": "",
    "date": "2026-12-26"
+  },
+  {
+   "title": "How We Beat the Dark",
+   "title_ta": "இருட்டை ஜெயிச்ச நம்ம கதை!",
+   "logline": "A letter across centuries tracing how humanity conquered darkness from campfires to solar LEDs.",
+   "format": "evolve",
+   "topic": "evolve:light",
+   "dna": "",
+   "date": "2026-12-27"
+  },
+  {
+   "title": "The Midnight Wedding Hall",
+   "title_ta": "நள்ளிரவு கல்யாண மண்டபம்",
+   "logline": "A lorry driver and his helper give a midnight lift to a bride on a lonely highway, only to discover her destination never existed on any map.",
+   "format": "ghost",
+   "topic": "",
+   "dna": "- Protagonist: a lorry driver (name: Revathi)\n- Setting: a wedding hall after midnight\n- Twist type: the place never existed on any map\n- Tone: sad and haunting",
+   "date": "2026-12-27"
   }
  ],
  "kids": [
@@ -64,6 +82,24 @@
    "topic": "",
    "dna": "charging the neighbour's goodwill",
    "date": "2026-12-26"
+  },
+  {
+   "title": "The Secret Letter at the Market",
+   "title_ta": "சந்தையில் தொலைஞ்ச ரகசிய கடிதம்!",
+   "logline": "While exploring a messy morning market, Meena finds an unstamped letter that reveals the silent hero keeping their town clean.",
+   "format": "moral",
+   "topic": "",
+   "dna": "respecting the person who cleans our street",
+   "date": "2026-12-27"
+  },
+  {
+   "title": "Candle Magic Secret!",
+   "title_ta": "மெழுகுவர்த்தி மேஜிக் ரகசியம்!",
+   "logline": "A playful countdown reveals how tiny wax pellets transform into a glowing candle.",
+   "format": "making",
+   "topic": "making:candle",
+   "dna": "",
+   "date": "2026-12-27"
   }
  ]
 }
