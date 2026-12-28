@@ -44,6 +44,24 @@
    "topic": "",
    "dna": "- Protagonist: a lorry driver (name: Revathi)\n- Setting: a wedding hall after midnight\n- Twist type: the place never existed on any map\n- Tone: sad and haunting",
    "date": "2026-12-27"
+  },
+  {
+   "title": "How a Plastic Bottle is Made",
+   "title_ta": "பிளாஸ்டிக் பாட்டில் எப்படி உருவாகுது?",
+   "logline": "Discover the surprising journey of a plastic bottle from a tiny tube to the store shelf.",
+   "format": "making",
+   "topic": "making:water_bottle",
+   "dna": "",
+   "date": "2026-12-28"
+  },
+  {
+   "title": "The Monkey Who Ran the Sewing Machine!",
+   "title_ta": "தையல் தைச்ச வாலு குரங்கு!",
+   "logline": "During a bustling temple festival, a clever monkey snatches a tailor's missing key and ends up running the sewing machine better than anyone expected.",
+   "format": "comedy",
+   "topic": "",
+   "dna": "a monkey who becomes a tailor",
+   "date": "2026-12-28"
   }
  ],
  "kids": [
@@ -100,6 +118,24 @@
    "topic": "making:candle",
    "dna": "",
    "date": "2026-12-27"
+  },
+  {
+   "title": "The Dog Who Guarded the Wrong House for Ten Years",
+   "title_ta": "தப்பான வீட்டுக்கு காவல் நின்ற நாய்",
+   "logline": "A loyal dog mistakenly guards the wrong house for ten years until a paper boat reveals the hilarious truth.",
+   "format": "comedy",
+   "topic": "",
+   "dna": "a dog who guards the wrong house for ten years",
+   "date": "2026-12-28"
+  },
+  {
+   "title": "Little Tomato Garden",
+   "title_ta": "குட்டித் தக்காளித் தோட்டம்",
+   "logline": "Grow a basket of tomatoes from one single kitchen tomato on your terrace.",
+   "format": "nature",
+   "topic": "nature:homegarden",
+   "dna": "",
+   "date": "2026-12-28"
   }
  ]
 }
