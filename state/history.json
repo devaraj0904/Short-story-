@@ -62,6 +62,24 @@
    "topic": "",
    "dna": "a monkey who becomes a tailor",
    "date": "2026-12-28"
+  },
+  {
+   "title": "What If Trees Sent Us a Bill?",
+   "title_ta": "மரம் மட்டும் பில் போட்டா?",
+   "logline": "Discover the incredible daily work trees quietly do for us, from harvesting rainwater to keeping our lands cool.",
+   "format": "nature",
+   "topic": "nature:tree",
+   "dna": "",
+   "date": "2026-12-29"
+  },
+  {
+   "title": "The Ghat Road Bell",
+   "title_ta": "மலைப்பாதை மணி சத்தம்",
+   "logline": "A midnight lorry driver follows a haunting school bell on a lonely ghat road, only to learn the school never existed on any map.",
+   "format": "ghost",
+   "topic": "",
+   "dna": "- Protagonist: a lorry driver (name: Lakshmi)\n- Setting: a lorry on a ghat road\n- Twist type: the place never existed on any map\n- Tone: sad and haunting\n- Main",
+   "date": "2026-12-29"
   }
  ],
  "kids": [
@@ -136,6 +154,24 @@
    "topic": "nature:homegarden",
    "dna": "",
    "date": "2026-12-28"
+  },
+  {
+   "title": "The Unfilmed Kite",
+   "title_ta": "வைரல் ஆகாத பட்டம்",
+   "logline": "A boy tries to film himself rescuing a neighbor's stuck kite for social media likes, only to realize true kindness doesn't need a camera.",
+   "format": "moral",
+   "topic": "",
+   "dna": "helping without posting it",
+   "date": "2026-12-29"
+  },
+  {
+   "title": "The Journey of Writing",
+   "title_ta": "எழுத்து வந்த கதை",
+   "logline": "A playful detective journey showing how writing changed from heavy stones to modern voice typing.",
+   "format": "evolve",
+   "topic": "evolve:writing",
+   "dna": "",
+   "date": "2026-12-29"
   }
  ]
 }
