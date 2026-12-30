@@ -80,6 +80,24 @@
    "topic": "",
    "dna": "- Protagonist: a lorry driver (name: Lakshmi)\n- Setting: a lorry on a ghat road\n- Twist type: the place never existed on any map\n- Tone: sad and haunting\n- Main",
    "date": "2026-12-29"
+  },
+  {
+   "title": "What Comes After The Car?",
+   "title_ta": "காருக்கு அப்புறம் என்ன வரப்போகுது?",
+   "logline": "A friendly look at how vehicle limitations drove history and what comes next.",
+   "format": "evolve",
+   "topic": "evolve:car",
+   "dna": "",
+   "date": "2026-12-30"
+  },
+  {
+   "title": "The Half-Eaten Mango and the Silver Box",
+   "title_ta": "அரை மாம்பழமும் வெள்ளிப் பெட்டியும்",
+   "logline": "When her sweet box vanishes at a temple festival leaving behind a half-eaten mango, Janani suspects her rival vendor until she chooses forgiveness over fury.",
+   "format": "moral",
+   "topic": "",
+   "dna": "forgiving first",
+   "date": "2026-12-30"
   }
  ],
  "kids": [
@@ -172,6 +190,24 @@
    "topic": "evolve:writing",
    "dna": "",
    "date": "2026-12-29"
+  },
+  {
+   "title": "Chubby Cat's Yoga Class",
+   "title_ta": "குண்டுப் பூனையின் யோகா கிளாஸ்",
+   "logline": "A chubby village cat accidentally joins a mouse yoga class by the pond and tries hard to stretch like them.",
+   "format": "comedy",
+   "topic": "",
+   "dna": "a cat who joins a mouse yoga class",
+   "date": "2026-12-30"
+  },
+  {
+   "title": "Do You Know How Bricks Are Made?",
+   "title_ta": "செங்கல் எப்படி செய்றாங்க தெரியுமா?",
+   "logline": "Discover the fiery journey of making a brick and what happens if you skip a single step.",
+   "format": "making",
+   "topic": "making:brick",
+   "dna": "",
+   "date": "2026-12-30"
   }
  ]
 }
