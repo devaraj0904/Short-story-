@@ -98,6 +98,24 @@
    "topic": "",
    "dna": "forgiving first",
    "date": "2026-12-30"
+  },
+  {
+   "title": "Why Do Biscuits Have Holes?",
+   "title_ta": "பிஸ்கட்ல எதுக்கு இவ்ளோ ஓட்டை?",
+   "logline": "Discover what goes wrong at each step of biscuit making and why those tiny holes are so important.",
+   "format": "making",
+   "topic": "making:biscuit",
+   "dna": "",
+   "date": "2026-12-31"
+  },
+  {
+   "title": "The Anklets at the Railway Gate",
+   "title_ta": "ரயில்வே கேட் கொலுசு சத்தம்",
+   "logline": "A midnight lorry driver stranded at an abandoned railway gate investigates the sound of silver anklets near an old banyan tree, unaware that everyone in the valley already knows the secret.",
+   "format": "ghost",
+   "topic": "",
+   "dna": "- Protagonist: a lorry driver (name: Murugan)\n- Setting: a lonely railway gate\n- Twist type: everybody else already knew\n- Tone: eerie and quiet\n- Main characte",
+   "date": "2026-12-31"
   }
  ],
  "kids": [
@@ -208,6 +226,24 @@
    "topic": "making:brick",
    "dna": "",
    "date": "2026-12-30"
+  },
+  {
+   "title": "Where Does Rain Go?",
+   "title_ta": "மழை நீர் எங்க போகுது?",
+   "logline": "A letter to the future about saving every drop of rain.",
+   "format": "nature",
+   "topic": "nature:rain",
+   "dna": "",
+   "date": "2026-12-31"
+  },
+  {
+   "title": "Senthil and the Paper Boat",
+   "title_ta": "செந்திலும் காகிதக் கப்பலும்!",
+   "logline": "A boy tells a tiny lie about his lost paper boat, watching in shock as the small fib grows bigger every single day until he learns the truth.",
+   "format": "moral",
+   "topic": "",
+   "dna": "a small lie that keeps growing",
+   "date": "2026-12-31"
   }
  ]
 }
