@@ -116,6 +116,24 @@
    "topic": "",
    "dna": "- Protagonist: a lorry driver (name: Murugan)\n- Setting: a lonely railway gate\n- Twist type: everybody else already knew\n- Tone: eerie and quiet\n- Main characte",
    "date": "2026-12-31"
+  },
+  {
+   "title": "The Tortoise Delivery Guy!",
+   "title_ta": "ஆமை டெலிவரி பாய் வந்த கூத்து!",
+   "logline": "A hungry farmer orders lunch to his field, only to discover his delivery rider is an earnest tortoise who started the journey last month.",
+   "format": "comedy",
+   "topic": "",
+   "dna": "a tortoise food-delivery rider",
+   "date": "2027-01-01"
+  },
+  {
+   "title": "The Engineer Under Your Feet",
+   "title_ta": "மண்ணுக்குள்ள ஒரு இன்ஜினியர்!",
+   "logline": "An earthworm shares how its quiet underground work creates living soil and supports entire forests.",
+   "format": "nature",
+   "topic": "nature:earthworm",
+   "dna": "",
+   "date": "2027-01-01"
   }
  ],
  "kids": [
@@ -244,6 +262,24 @@
    "topic": "",
    "dna": "a small lie that keeps growing",
    "date": "2026-12-31"
+  },
+  {
+   "title": "How a Pencil is Made!",
+   "title_ta": "பென்சில் எப்படி உருவாகுது தெரியுமா?",
+   "logline": "Discover the surprising secrets inside a humble pencil and see how it is crafted step by step.",
+   "format": "making",
+   "topic": "making:pencil",
+   "dna": "",
+   "date": "2027-01-01"
+  },
+  {
+   "title": "The Crow Who Opened a Tea Shop",
+   "title_ta": "காகம் நடத்தும் டீ கடை",
+   "logline": "A clever crow opens a tea shop in the school playground, causing a hilarious misunderstanding among the students.",
+   "format": "comedy",
+   "topic": "",
+   "dna": "a crow who opens a tea shop",
+   "date": "2027-01-01"
   }
  ]
 }
