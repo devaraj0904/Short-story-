@@ -134,6 +134,24 @@
    "topic": "nature:earthworm",
    "dna": "",
    "date": "2027-01-01"
+  },
+  {
+   "title": "The Faceless Passengers on the Last Bus",
+   "title_ta": "கடைசி பஸ்ஸில் முகமில்லாத பயணிகள்",
+   "logline": "A female bus conductor working a night shift through a dark coconut grove discovers her passengers have no faces, leading to a terrifying race and a life-saving warning.",
+   "format": "ghost",
+   "topic": "",
+   "dna": "- Protagonist: a bus conductor (name: Karthik)\n- Setting: a coconut grove\n- Twist type: the ghost was trying to warn them\n- Tone: slow-burn dread\n- Main charact",
+   "date": "2027-01-02"
+  },
+  {
+   "title": "How Nails Are Made",
+   "title_ta": "ஆணி எப்படி செய்றாங்க தெரியுமா?",
+   "logline": "A factory worker reveals how iron rods transform into hundreds of shiny nails every minute.",
+   "format": "making",
+   "topic": "making:nail",
+   "dna": "",
+   "date": "2027-01-02"
   }
  ],
  "kids": [
@@ -280,6 +298,24 @@
    "topic": "",
    "dna": "a crow who opens a tea shop",
    "date": "2027-01-01"
+  },
+  {
+   "title": "Story of Music: From Beats to AI!",
+   "title_ta": "பாட்டின் கதை: தாளம் முதல் AI வரை!",
+   "logline": "Join young Kavi and her grandpa as they explore how music traveled from simple rhythmic beats to modern artificial intelligence.",
+   "format": "evolve",
+   "topic": "evolve:evolve:music",
+   "dna": "",
+   "date": "2027-01-02"
+  },
+  {
+   "title": "The Clever Monkey and the Lost Ticket",
+   "title_ta": "சுட்டி குரங்கும் தொலைஞ்ச டிக்கெட்டும்!",
+   "logline": "When Priya finds a lost ticket at the train station, she claims all the glory until a clever monkey teaches her the real joy of sharing credit.",
+   "format": "moral",
+   "topic": "",
+   "dna": "sharing credit",
+   "date": "2027-01-02"
   }
  ]
 }
